@@ -45,6 +45,8 @@ function BottomNav() {
           key={to}
           to={to}
           end={end}
+          aria-label={label}
+          title={label}
           className={({ isActive }) =>
             isActive || (to === '/' && pathname === '/dashboard') ? 'active' : ''
           }

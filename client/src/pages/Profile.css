@@ -6,9 +6,8 @@
 .profile-card {
   padding: 28px 20px;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: var(--white);
-  box-shadow: var(--shadow);
   text-align: center;
 }
 
@@ -21,9 +20,9 @@
   margin: 0 auto 12px;
   border-radius: 50%;
   background: var(--primary);
-  color: var(--white);
+  color: #000000;
   font-size: 1.9rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .profile-card h2 {
@@ -32,13 +31,13 @@
 
 .role-pill {
   display: inline-block;
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 3px 14px;
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .profile-list {
@@ -47,7 +46,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--white);
-  box-shadow: var(--shadow);
 }
 
 .profile-row {
@@ -95,13 +93,13 @@
   gap: 8px;
   width: 100%;
   margin-top: 20px;
-  padding: 13px;
-  border: 1px solid #fca5a5;
-  border-radius: 14px;
-  background: var(--white);
-  color: #b91c1c;
+  padding: 14px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: #f87171;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 

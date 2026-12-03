@@ -1,48 +1,39 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: var(--primary);
-  font-weight: 800;
+  gap: 10px;
 }
 
 .logo-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--white);
-}
-
-.logo-mark svg {
-  width: 20px;
-  height: 20px;
+  display: block;
+  height: 30px;
+  width: auto;
 }
 
 .logo-text {
-  font-size: 1.35rem;
-  letter-spacing: -0.02em;
+  font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+
+.logo-tagline {
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
 }
 
 .logo-lg .logo-mark {
-  width: 72px;
-  height: 72px;
-  border-radius: 20px;
-}
-
-.logo-lg .logo-mark svg {
-  width: 40px;
-  height: 40px;
+  height: 84px;
 }
 
 .logo-lg .logo-text {
-  font-size: 2.4rem;
+  font-size: 2rem;
 }
 
 .logo-stacked {
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  text-align: center;
 }
