@@ -1,12 +1,22 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Mail, Lock } from 'lucide-react'
-import api from '../services/api'
-import useAuth from '../hooks/useAuth'
-import Logo from '../components/Logo'
-import AuthInput from '../components/AuthInput'
-import { isCollegeEmail, COLLEGE_EMAIL_MESSAGE } from '../utils/validators'
-import './Auth.css'
+import { ArrowRight } from 'lucide-react'
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  ButtonEndIcon,
+  Checkbox,
+  Field,
+  FieldDescription,
+  FieldLabel,
+  Input,
+  Label,
+} from '@/components/flowcn'
+import AuthShell from '@/components/AuthShell'
+import api from '@/services/api'
+import useAuth from '@/hooks/useAuth'
+import { isCollegeEmail, COLLEGE_EMAIL_MESSAGE } from '@/utils/validators'
 
 function Login() {
   const navigate = useNavigate()
@@ -41,7 +51,7 @@ function Login() {
       const { token, user } = response.data
 
       login(token, user, remember)
-      navigate(user.role === 'admin' ? '/admin' : '/dashboard')
+      navigate(user.role === 'admin' ? '/admin' : '/')
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -53,63 +63,77 @@ function Login() {
   }
 
   return (
-    <div className="auth-screen">
-      <div className="auth-screen-inner">
-        <Link to="/" className="auth-back" aria-label="Back">
-          <ArrowLeft size={22} />
-        </Link>
-
-        <div className="auth-brand">
-          <Logo size="lg" stacked />
-        </div>
-
-        <h2>Welcome back!</h2>
-        <p className="auth-subtitle">Login to your account</p>
-
-        {error && <div className="alert alert-error">{error}</div>}
-
-        <form onSubmit={handleSubmit} noValidate>
-          <AuthInput
-            icon={Mail}
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="College email (name@bmsit.in)"
-            autoComplete="email"
-          />
-
-          <AuthInput
-            icon={Lock}
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Password"
-            autoComplete="current-password"
-          />
-
-          <div className="auth-row">
-            <label className="remember">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(e) => setRemember(e.target.checked)}
-              />
-              Remember me
-            </label>
-          </div>
-
-          <button type="submit" className="auth-btn" disabled={loading}>
-            {loading ? 'Logging in...' : 'Login'}
-          </button>
-        </form>
-
-        <p className="auth-footer">
-          Don't have an account? <Link to="/register">Register</Link>
+    <AuthShell>
+      <div className="mb-8">
+        <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-primary">
+          Welcome back
+        </p>
+        <h2 className="text-3xl font-semibold tracking-tight">Sign in to Eventra</h2>
+        <p className="mt-2 text-muted-foreground">
+          Pick up where campus life is happening.
         </p>
       </div>
-    </div>
+
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <Field>
+          <FieldLabel htmlFor="email">College email</FieldLabel>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="name@bmsit.in"
+            value={formData.email}
+            onChange={handleChange}
+            className="h-11"
+          />
+          <FieldDescription>Only @bmsit.in emails can sign in.</FieldDescription>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            value={formData.password}
+            onChange={handleChange}
+            className="h-11"
+          />
+        </Field>
+
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="remember"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          <Label htmlFor="remember" className="cursor-pointer font-normal">
+            Keep me signed in
+          </Label>
+        </div>
+
+        <Button type="submit" disabled={loading} className="mt-1 h-12 w-full text-base font-semibold">
+          {loading ? 'Signing in...' : 'Sign in'}
+          {!loading && <ButtonEndIcon icon={ArrowRight} />}
+        </Button>
+      </form>
+
+      <p className="mt-8 text-center text-sm text-muted-foreground">
+        New to Eventra?{' '}
+        <Link to="/register" className="font-semibold text-primary hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </AuthShell>
   )
 }
 

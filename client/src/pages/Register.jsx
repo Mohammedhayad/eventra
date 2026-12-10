@@ -1,11 +1,19 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, User, GraduationCap, Mail, Lock } from 'lucide-react'
-import api from '../services/api'
-import Logo from '../components/Logo'
-import AuthInput from '../components/AuthInput'
-import { isCollegeEmail, COLLEGE_EMAIL_MESSAGE } from '../utils/validators'
-import './Auth.css'
+import { ArrowRight } from 'lucide-react'
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  ButtonEndIcon,
+  Field,
+  FieldDescription,
+  FieldLabel,
+  Input,
+} from '@/components/flowcn'
+import AuthShell from '@/components/AuthShell'
+import api from '@/services/api'
+import { isCollegeEmail, COLLEGE_EMAIL_MESSAGE } from '@/utils/validators'
 
 function Register() {
   const navigate = useNavigate()
@@ -58,7 +66,7 @@ function Register() {
         email: formData.email,
         password: formData.password,
       })
-      setSuccess('Account created! Redirecting to login...')
+      setSuccess('Account created! Taking you to sign in...')
       setTimeout(() => navigate('/login'), 1500)
     } catch (err) {
       setError(
@@ -71,80 +79,110 @@ function Register() {
   }
 
   return (
-    <div className="auth-screen">
-      <div className="auth-screen-inner">
-        <Link to="/" className="auth-back" aria-label="Back">
-          <ArrowLeft size={22} />
-        </Link>
-
-        <div className="auth-brand">
-          <Logo size="lg" stacked />
-        </div>
-
-        <h2>Create your account</h2>
-        <p className="auth-subtitle">Use your college mail id to sign up</p>
-
-        {error && <div className="alert alert-error">{error}</div>}
-        {success && <div className="alert alert-success">{success}</div>}
-
-        <form onSubmit={handleSubmit} noValidate>
-          <AuthInput
-            icon={User}
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            placeholder="Full name"
-            autoComplete="name"
-          />
-
-          <AuthInput
-            icon={GraduationCap}
-            name="collegeId"
-            value={formData.collegeId}
-            onChange={handleChange}
-            placeholder="College ID / USN (optional)"
-          />
-
-          <AuthInput
-            icon={Mail}
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="College email (name@bmsit.in)"
-            autoComplete="email"
-          />
-
-          <AuthInput
-            icon={Lock}
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="Password (at least 6 characters)"
-            autoComplete="new-password"
-          />
-
-          <AuthInput
-            icon={Lock}
-            type="password"
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            placeholder="Confirm password"
-            autoComplete="new-password"
-          />
-
-          <button type="submit" className="auth-btn" disabled={loading}>
-            {loading ? 'Creating account...' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="auth-footer">
-          Already have an account? <Link to="/login">Login</Link>
+    <AuthShell>
+      <div className="mb-8">
+        <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-primary">
+          Join Eventra
+        </p>
+        <h2 className="text-3xl font-semibold tracking-tight">Create your account</h2>
+        <p className="mt-2 text-muted-foreground">
+          Use your college mail id to sign up.
         </p>
       </div>
-    </div>
+
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        {success && (
+          <Alert variant="success">
+            <AlertDescription>{success}</AlertDescription>
+          </Alert>
+        )}
+
+        <Field>
+          <FieldLabel htmlFor="name">Full name</FieldLabel>
+          <Input
+            id="name"
+            name="name"
+            autoComplete="name"
+            placeholder="Your name"
+            value={formData.name}
+            onChange={handleChange}
+            className="h-11"
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="collegeId">College ID / USN (optional)</FieldLabel>
+          <Input
+            id="collegeId"
+            name="collegeId"
+            placeholder="Your college ID"
+            value={formData.collegeId}
+            onChange={handleChange}
+            className="h-11"
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="email">College email</FieldLabel>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="name@bmsit.in"
+            value={formData.email}
+            onChange={handleChange}
+            className="h-11"
+          />
+          <FieldDescription>Only @bmsit.in emails are allowed.</FieldDescription>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="At least 6 characters"
+            value={formData.password}
+            onChange={handleChange}
+            className="h-11"
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="confirmPassword">Confirm password</FieldLabel>
+          <Input
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Type the password again"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            className="h-11"
+          />
+        </Field>
+
+        <Button type="submit" disabled={loading} className="mt-1 h-12 w-full text-base font-semibold">
+          {loading ? 'Creating account...' : 'Create account'}
+          {!loading && <ButtonEndIcon icon={ArrowRight} />}
+        </Button>
+      </form>
+
+      <p className="mt-8 text-center text-sm text-muted-foreground">
+        Already have an account?{' '}
+        <Link to="/login" className="font-semibold text-primary hover:underline">
+          Sign in
+        </Link>
+      </p>
+    </AuthShell>
   )
 }
 
