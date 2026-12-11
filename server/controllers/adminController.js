@@ -24,7 +24,9 @@ export const getAnalytics = async (req, res) => {
       User.countDocuments({ role: 'admin' }),
       Event.countDocuments(),
       Event.countDocuments({ date: { $gte: today } }),
-      Event.find().select('title category date maxCapacity registrationFee'),
+      Event.find().select(
+        'title category date maxCapacity registrationFee participationType minTeamSize maxTeamSize'
+      ),
       // Confirmed registrations and check-ins, grouped by event
       Registration.aggregate([
         { $match: { registrationStatus: 'confirmed' } },
@@ -73,6 +75,9 @@ export const getAnalytics = async (req, res) => {
           category: event.category,
           date: event.date,
           maxCapacity: event.maxCapacity,
+          participationType: event.participationType,
+          minTeamSize: event.minTeamSize,
+          maxTeamSize: event.maxTeamSize,
           registrations: stat?.registrations || 0,
           checkedIn: stat?.checkedIn || 0,
           revenue: revenueMap.get(String(event._id)) || 0,
@@ -130,7 +135,7 @@ export const getAllRegistrations = async (req, res) => {
 
     const registrations = await Registration.find(filter)
       .populate('student', 'name email collegeId')
-      .populate('event', 'title date')
+      .populate('event', 'title date participationType minTeamSize maxTeamSize')
       .sort({ registeredAt: -1 })
 
     // Skip registrations whose student or event no longer exists
@@ -151,6 +156,43 @@ export const getAllUsers = async (req, res) => {
   try {
     const users = await User.find().select('-password').sort({ createdAt: -1 })
     res.json({ count: users.length, users })
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message })
+  }
+}
+
+export const updateUserRole = async (req, res) => {
+  try {
+    const { id } = req.params
+    const { role } = req.body
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid user id' })
+    }
+    if (!['student', 'organizer'].includes(role)) {
+      return res.status(400).json({ message: 'Role must be student or organizer' })
+    }
+
+    const user = await User.findById(id)
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' })
+    }
+    if (user.role === 'admin') {
+      return res.status(403).json({ message: 'Admin roles cannot be changed here' })
+    }
+
+    user.role = role
+    await user.save()
+    res.json({
+      message: 'User role updated',
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        collegeId: user.collegeId,
+        createdAt: user.createdAt,
+      },
+    })
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message })
   }

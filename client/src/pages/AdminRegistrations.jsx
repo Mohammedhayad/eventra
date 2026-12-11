@@ -78,6 +78,11 @@ function AdminRegistrations() {
       'Email',
       'College ID',
       'Event',
+      'Team name',
+      'Team leader',
+      'Team leader email',
+      'Team leader contact',
+      'Team members',
       'Payment',
       'Status',
       'Checked in',
@@ -89,6 +94,11 @@ function AdminRegistrations() {
       registration.student.email,
       registration.student.collegeId || '',
       registration.event.title,
+      registration.teamName || '',
+      registration.teamLeader?.name || '',
+      registration.teamLeader?.collegeEmail || '',
+      registration.teamLeader?.contactNumber || '',
+      registration.teamMembers?.join('; ') || '',
       paymentLabel[registration.paymentStatus],
       registration.registrationStatus,
       registration.checkedIn ? 'Yes' : 'No',
@@ -160,6 +170,7 @@ function AdminRegistrations() {
                 <th>Student</th>
                 <th>College ID</th>
                 <th>Event</th>
+                <th>Team details</th>
                 <th>Payment</th>
                 <th>Status</th>
                 <th>Checked in</th>
@@ -176,6 +187,24 @@ function AdminRegistrations() {
                   </td>
                   <td>{registration.student.collegeId || '-'}</td>
                   <td>{registration.event.title}</td>
+                  <td>
+                    {registration.event.participationType === 'team' ? (
+                      <>
+                        <strong>{registration.teamName}</strong>
+                        <br />
+                        <small>
+                          Leader: {registration.teamLeader?.name} ·{' '}
+                          {registration.teamLeader?.collegeEmail}
+                        </small>
+                        <br />
+                        <small>
+                          Members: {registration.teamMembers?.join(', ') || 'None'}
+                        </small>
+                      </>
+                    ) : (
+                      'Individual'
+                    )}
+                  </td>
                   <td>{paymentLabel[registration.paymentStatus]}</td>
                   <td>{registration.registrationStatus}</td>
                   <td>{registration.checkedIn ? '✓ Yes' : 'No'}</td>

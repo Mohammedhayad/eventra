@@ -144,6 +144,12 @@ npm run dev
 
 The API runs at `http://localhost:5000`.
 
+Event banner images uploaded through the event form are stored in
+`server/uploads/banners/` and served from `/uploads/banners/`. Supported formats
+are JPEG, PNG, and WebP, up to 5 MB per image. Keep this directory on persistent
+storage when deploying the backend; local ephemeral storage will not preserve
+uploads across instance replacement.
+
 ### 3. Set up the frontend
 
 Open a second terminal:

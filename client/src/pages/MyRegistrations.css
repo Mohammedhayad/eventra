@@ -33,6 +33,15 @@
   color: var(--muted);
 }
 
+.registration-team-details {
+  margin: 8px 0;
+  font-size: 0.9rem;
+}
+
+.registration-team-details p + p {
+  margin-top: 3px;
+}
+
 @media (max-width: 600px) {
   .registration-status {
     align-items: flex-start;

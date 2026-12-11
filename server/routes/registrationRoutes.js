@@ -3,12 +3,14 @@ import {
   registerForEvent,
   getMyRegistrations,
   getRegistrationById,
+  checkInEventRegistration,
 } from '../controllers/registrationController.js'
 import { protect, authorizeRoles } from '../middleware/authMiddleware.js'
 
 const router = express.Router()
 
 router.post('/events/:id/register', protect, authorizeRoles('student'), registerForEvent)
+router.post('/events/:eventId/checkin', protect, checkInEventRegistration)
 router.get('/registrations/my', protect, authorizeRoles('student'), getMyRegistrations)
 router.get('/registrations/:id', protect, authorizeRoles('student'), getRegistrationById)
 

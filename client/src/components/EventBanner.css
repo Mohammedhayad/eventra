@@ -1,0 +1,54 @@
+.event-banner-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #fce7eb;
+}
+
+.event-banner-media > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.event-banner-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #d2143a, #fce7eb);
+  color: #7f1027;
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.event-banner-fallback::before,
+.event-banner-fallback::after {
+  position: absolute;
+  content: '';
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 50%;
+}
+
+.event-banner-fallback::before {
+  width: 45%;
+  aspect-ratio: 1;
+  right: -8%;
+  top: -40%;
+}
+
+.event-banner-fallback::after {
+  width: 30%;
+  aspect-ratio: 1;
+  left: -5%;
+  bottom: -25%;
+}
+
+.event-banner-fallback > span {
+  position: relative;
+  z-index: 1;
+}

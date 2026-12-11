@@ -15,6 +15,7 @@ import {
   InputGroupAddonIcon,
   InputGroupInput,
 } from '@/components/flowcn'
+import EventBanner from '@/components/EventBanner'
 import api from '@/services/api'
 import { cn } from '@/lib/utils'
 import { ALL_ICON, getCategoryIcon } from '@/lib/categories'
@@ -28,31 +29,6 @@ const formatWhen = (event) =>
 
 const priceText = (event) =>
   event.registrationFee > 0 ? `₹${event.registrationFee}` : 'Free'
-
-function EventImage({ event, className }) {
-  const Icon = getCategoryIcon(event.category)
-
-  if (event.imageUrl) {
-    return (
-      <img
-        src={event.imageUrl}
-        alt={event.title}
-        className={cn('object-cover', className)}
-      />
-    )
-  }
-
-  return (
-    <div
-      className={cn(
-        'flex items-center justify-center bg-linear-to-br from-primary to-teal-700 text-white/90',
-        className
-      )}
-    >
-      <Icon className="size-12" aria-hidden="true" />
-    </div>
-  )
-}
 
 function Discover() {
   const navigate = useNavigate()
@@ -189,12 +165,20 @@ function Discover() {
           onKeyDown={(e) => handleKeyDown(e, featured._id)}
           className="cursor-pointer gap-0 overflow-hidden py-0 transition-shadow hover:shadow-md md:flex-row"
         >
-          <EventImage event={featured} className="h-56 w-full md:h-auto md:w-1/2" />
+          <EventBanner
+            event={featured}
+            className={cn('w-full md:w-1/2')}
+          />
 
           <CardContent className="flex flex-1 flex-col justify-center gap-4 p-6 md:p-8">
             <div className="flex items-center gap-2">
               <Badge>Featured</Badge>
               <Badge variant="secondary">{featured.category}</Badge>
+              <Badge variant="outline">
+                {featured.participationType === 'team'
+                  ? `Team · ${featured.minTeamSize}–${featured.maxTeamSize} members`
+                  : 'Individual'}
+              </Badge>
             </div>
 
             <h2 className="text-2xl font-semibold tracking-tight">{featured.title}</h2>
@@ -233,13 +217,18 @@ function Discover() {
                 onKeyDown={(e) => handleKeyDown(e, event._id)}
                 className="cursor-pointer gap-0 overflow-hidden py-0 transition-shadow hover:shadow-md"
               >
-                <EventImage event={event} className="h-40 w-full" />
+                <EventBanner event={event} className="w-full" />
 
                 <CardContent className="flex flex-col gap-3 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary">{event.category}</Badge>
                     <span className="text-sm font-semibold">{priceText(event)}</span>
                   </div>
+                  <Badge variant="outline" className="w-fit">
+                    {event.participationType === 'team'
+                      ? `Team · ${event.minTeamSize}–${event.maxTeamSize} members`
+                      : 'Individual'}
+                  </Badge>
 
                   <h3 className="line-clamp-2 text-base font-semibold leading-snug">
                     {event.title}

@@ -104,3 +104,56 @@
   width: auto;
   padding: 12px 28px;
 }
+
+.banner-upload-section {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.banner-upload-section > label:first-child {
+  font-weight: 600;
+}
+
+.banner-upload-dropzone {
+  display: grid;
+  min-height: 84px;
+  place-items: center;
+  padding: 16px;
+  border: 2px dashed #d2143a;
+  border-radius: 10px;
+  background: #fce7eb;
+  color: #7f1027;
+  text-align: center;
+  cursor: pointer;
+}
+
+.banner-upload-dropzone input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.banner-upload-dropzone:focus-within {
+  outline: 2px solid #d2143a;
+  outline-offset: 2px;
+}
+
+.banner-preview {
+  display: grid;
+  gap: 8px;
+}
+
+.banner-preview img {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #fce7eb;
+}

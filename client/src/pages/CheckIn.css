@@ -35,6 +35,12 @@
   font-size: 0.95rem;
 }
 
+.checkin-team-details {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid currentColor;
+}
+
 .result-success {
   background: #dcfce7;
   border-color: #86efac;
@@ -94,4 +100,55 @@
 .manual-row button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.event-checkin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.event-registration-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.event-registration-panel .admin-header {
+  margin-bottom: 0;
+}
+
+.event-registration-panel input[type='search'] {
+  min-width: 180px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.event-registration-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.event-registration-tabs button {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.event-registration-tabs button.active {
+  color: var(--white);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+@media (min-width: 1000px) {
+  .event-checkin-page .checkin-grid {
+    grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.5fr);
+  }
 }

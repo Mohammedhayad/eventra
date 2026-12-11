@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import Event from '../models/Event.js'
+import Registration from '../models/Registration.js'
 import { EVENT_CATEGORIES } from '../utils/constants.js'
 
 const EVENT_FIELDS = [
@@ -12,6 +13,9 @@ const EVENT_FIELDS = [
   'maxCapacity',
   'registrationFee',
   'imageUrl',
+  'participationType',
+  'minTeamSize',
+  'maxTeamSize',
 ]
 
 // Copies only the allowed fields from the request
@@ -23,6 +27,42 @@ const pickEventFields = (body) => {
     }
   })
   return data
+}
+
+const normalizeParticipationFields = (data, existing = {}) => {
+  const participationType =
+    data.participationType ?? existing.participationType ?? 'individual'
+
+  if (!['individual', 'team'].includes(participationType)) {
+    return { error: 'Participation type must be individual or team' }
+  }
+
+  if (participationType === 'individual') {
+    return {
+      fields: { ...data, participationType, minTeamSize: 1, maxTeamSize: 1 },
+    }
+  }
+
+  const minTeamSize = data.minTeamSize ?? existing.minTeamSize ?? 1
+  const maxTeamSize = data.maxTeamSize ?? existing.maxTeamSize ?? 1
+  if (!Number.isInteger(Number(minTeamSize)) || Number(minTeamSize) < 2) {
+    return { error: 'Minimum team size must be an integer of at least 2' }
+  }
+  if (
+    !Number.isInteger(Number(maxTeamSize)) ||
+    Number(maxTeamSize) < Number(minTeamSize)
+  ) {
+    return { error: 'Maximum team size must be an integer at least as large as the minimum' }
+  }
+
+  return {
+    fields: {
+      ...data,
+      participationType,
+      minTeamSize: Number(minTeamSize),
+      maxTeamSize: Number(maxTeamSize),
+    },
+  }
 }
 
 const handleError = (res, error) => {
@@ -46,6 +86,15 @@ export const getEvents = async (req, res) => {
   }
 }
 
+export const getMyEvents = async (req, res) => {
+  try {
+    const events = await Event.find({ createdBy: req.user._id }).sort({ date: 1 })
+    res.json({ count: events.length, events })
+  } catch (error) {
+    handleError(res, error)
+  }
+}
+
 export const getEventById = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -63,10 +112,45 @@ export const getEventById = async (req, res) => {
   }
 }
 
+export const getEventRegistrations = async (req, res) => {
+  try {
+    const { id } = req.params
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid event id' })
+    }
+
+    const event = await Event.findById(id)
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' })
+    }
+    if (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id)) {
+      return res.status(403).json({ message: 'You cannot view registrations for this event' })
+    }
+
+    const registrations = await Registration.find({
+      event: event._id,
+      registrationStatus: 'confirmed',
+    })
+      .populate('student', 'name email collegeId')
+      .populate('checkedInBy', 'name email')
+      .sort({ registeredAt: 1 })
+
+    res.json({ event, count: registrations.length, registrations })
+  } catch (error) {
+    handleError(res, error)
+  }
+}
+
 export const createEvent = async (req, res) => {
   try {
+    const fields = normalizeParticipationFields(pickEventFields(req.body))
+    if (fields.error) {
+      return res.status(400).json({ message: fields.error })
+    }
+
     const event = await Event.create({
-      ...pickEventFields(req.body),
+      ...fields.fields,
+      bannerUrl: req.file ? `/uploads/banners/${req.file.filename}` : '',
       createdBy: req.user._id,
     })
 
@@ -86,8 +170,22 @@ export const updateEvent = async (req, res) => {
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
+    if (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id)) {
+      return res.status(403).json({ message: 'You cannot edit this event' })
+    }
 
-    Object.assign(event, pickEventFields(req.body))
+    const fields = normalizeParticipationFields(pickEventFields(req.body), event)
+    if (fields.error) {
+      return res.status(400).json({ message: fields.error })
+    }
+
+    Object.assign(event, fields.fields)
+    if (req.file) {
+      event.bannerUrl = `/uploads/banners/${req.file.filename}`
+    } else if (req.body.removeBanner === 'true') {
+      event.bannerUrl = ''
+      event.imageUrl = ''
+    }
     await event.save()
 
     res.json({ message: 'Event updated successfully', event })
@@ -102,10 +200,15 @@ export const deleteEvent = async (req, res) => {
       return res.status(400).json({ message: 'Invalid event id' })
     }
 
-    const event = await Event.findByIdAndDelete(req.params.id)
+    const event = await Event.findById(req.params.id)
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
+    if (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id)) {
+      return res.status(403).json({ message: 'You cannot delete this event' })
+    }
+
+    await event.deleteOne()
 
     res.json({ message: 'Event deleted successfully' })
   } catch (error) {

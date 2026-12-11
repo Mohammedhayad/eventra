@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../services/api'
+import useAuth from '../hooks/useAuth'
+import { getEventBannerUrl } from '../utils/eventBannerUrl'
 import './Auth.css'
 import './Admin.css'
 
@@ -8,6 +10,8 @@ function EventForm() {
   const { id } = useParams()
   const isEditing = Boolean(id)
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const dashboardPath = user?.role === 'organizer' ? '/organizer' : '/admin'
 
   const [categories, setCategories] = useState([])
   const [formData, setFormData] = useState({
@@ -19,10 +23,23 @@ function EventForm() {
     venue: '',
     maxCapacity: '',
     registrationFee: '0',
+    participationType: 'individual',
+    minTeamSize: '2',
+    maxTeamSize: '2',
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [bannerUrl, setBannerUrl] = useState('')
+  const [bannerFile, setBannerFile] = useState(null)
+  const [bannerPreview, setBannerPreview] = useState('')
+  const [removeBanner, setRemoveBanner] = useState(false)
+
+  useEffect(() => () => {
+    if (bannerPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(bannerPreview)
+    }
+  }, [bannerPreview])
 
   useEffect(() => {
     const loadData = async () => {
@@ -33,6 +50,8 @@ function EventForm() {
         if (isEditing) {
           const eventResponse = await api.get(`/events/${id}`)
           const event = eventResponse.data.event
+          setBannerUrl(event.bannerUrl || event.imageUrl || '')
+          setRemoveBanner(false)
 
           setFormData({
             title: event.title,
@@ -43,6 +62,13 @@ function EventForm() {
             venue: event.venue,
             maxCapacity: String(event.maxCapacity),
             registrationFee: String(event.registrationFee),
+            participationType: event.participationType || 'individual',
+            minTeamSize: String(
+              event.participationType === 'team' ? (event.minTeamSize ?? 2) : 2
+            ),
+            maxTeamSize: String(
+              event.participationType === 'team' ? (event.maxTeamSize ?? 2) : 2
+            ),
           })
         }
       } catch {
@@ -57,6 +83,37 @@ function EventForm() {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
+  }
+
+  const selectBanner = (file) => {
+    if (!file) return
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp']
+    if (!validTypes.includes(file.type)) {
+      setError('Choose a JPEG, PNG, or WebP image')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Banner image must be 5 MB or smaller')
+      return
+    }
+
+    setError('')
+    setBannerFile(file)
+    setBannerUrl('')
+    setBannerPreview(URL.createObjectURL(file))
+    setRemoveBanner(false)
+  }
+
+  const handleBannerDrop = (e) => {
+    e.preventDefault()
+    selectBanner(e.dataTransfer.files?.[0])
+  }
+
+  const handleRemoveBanner = () => {
+    setBannerFile(null)
+    setBannerPreview('')
+    setBannerUrl('')
+    setRemoveBanner(true)
   }
 
   const handleSubmit = async (e) => {
@@ -80,22 +137,51 @@ function EventForm() {
       return
     }
 
+    if (formData.participationType === 'team') {
+      const minTeamSize = Number(formData.minTeamSize)
+      const maxTeamSize = Number(formData.maxTeamSize)
+      if (!Number.isInteger(minTeamSize) || minTeamSize < 2) {
+        setError('Minimum team size must be an integer of at least 2')
+        return
+      }
+      if (!Number.isInteger(maxTeamSize) || maxTeamSize < minTeamSize) {
+        setError('Maximum team size must be an integer at least as large as the minimum')
+        return
+      }
+    }
+
     const payload = {
       ...formData,
       maxCapacity: Number(formData.maxCapacity),
       registrationFee: Number(formData.registrationFee || 0),
+      minTeamSize:
+        formData.participationType === 'team' ? Number(formData.minTeamSize) : 1,
+      maxTeamSize:
+        formData.participationType === 'team' ? Number(formData.maxTeamSize) : 1,
+    }
+    const multipartPayload = new FormData()
+    Object.entries(payload).forEach(([key, value]) => {
+      multipartPayload.append(key, String(value))
+    })
+    multipartPayload.append('removeBanner', String(removeBanner))
+    if (bannerFile) {
+      multipartPayload.append('banner', bannerFile)
     }
 
     try {
       setSaving(true)
 
       if (isEditing) {
-        await api.put(`/events/${id}`, payload)
+        await api.put(`/events/${id}`, multipartPayload, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
       } else {
-        await api.post('/events', payload)
+        await api.post('/events', multipartPayload, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
       }
 
-      navigate('/admin')
+      navigate(dashboardPath)
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -123,6 +209,46 @@ function EventForm() {
         {error && <div className="alert alert-error">{error}</div>}
 
         <form onSubmit={handleSubmit} noValidate>
+          <div className="banner-upload-section">
+            <label>Event banner image</label>
+            <p className="form-hint">
+              16:9 recommended · JPEG, PNG, or WebP · maximum 5 MB
+            </p>
+            {(bannerPreview || (!removeBanner && getEventBannerUrl(bannerUrl))) && (
+              <div className="banner-preview">
+                <img
+                  src={bannerPreview || getEventBannerUrl(bannerUrl)}
+                  alt="Event banner preview"
+                />
+                <button
+                  type="button"
+                  className="link-btn-danger"
+                  onClick={handleRemoveBanner}
+                >
+                  Remove image
+                </button>
+              </div>
+            )}
+            <label
+              className="banner-upload-dropzone"
+              htmlFor="banner"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={handleBannerDrop}
+            >
+              <span>{bannerPreview || bannerUrl ? 'Choose a different image' : 'Choose or drop a banner image'}</span>
+              <input
+                id="banner"
+                name="banner"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  selectBanner(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </label>
+          </div>
+
           <div className="form-group">
             <label htmlFor="title">Event title</label>
             <input
@@ -200,6 +326,51 @@ function EventForm() {
             />
           </div>
 
+          <div className="form-group">
+            <label htmlFor="participationType">Participation type</label>
+            <select
+              id="participationType"
+              name="participationType"
+              value={formData.participationType}
+              onChange={handleChange}
+            >
+              <option value="individual">Individual</option>
+              <option value="team">Team</option>
+            </select>
+          </div>
+
+          {formData.participationType === 'team' && (
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="minTeamSize">Minimum team size</label>
+                <input
+                  id="minTeamSize"
+                  name="minTeamSize"
+                  type="number"
+                  min="2"
+                  step="1"
+                  value={formData.minTeamSize}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="maxTeamSize">Maximum team size</label>
+                <input
+                  id="maxTeamSize"
+                  name="maxTeamSize"
+                  type="number"
+                  min={formData.minTeamSize || 2}
+                  step="1"
+                  value={formData.maxTeamSize}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </div>
+          )}
+
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="maxCapacity">Maximum capacity</label>
@@ -232,7 +403,7 @@ function EventForm() {
             <button type="submit" className="auth-btn" disabled={saving}>
               {saving ? 'Saving...' : isEditing ? 'Save changes' : 'Create event'}
             </button>
-            <Link to="/admin">Cancel</Link>
+            <Link to={dashboardPath}>Cancel</Link>
           </div>
         </form>
       </div>

@@ -106,6 +106,7 @@ function AdminAnalytics() {
                 <tr>
                   <th>Event</th>
                   <th>Category</th>
+                  <th>Participation</th>
                   <th>Date</th>
                   <th>Registered</th>
                   <th>Checked in</th>
@@ -117,6 +118,11 @@ function AdminAnalytics() {
                   <tr key={event.id}>
                     <td>{event.title}</td>
                     <td>{event.category}</td>
+                    <td>
+                      {event.participationType === 'team'
+                        ? `Team (${event.minTeamSize}–${event.maxTeamSize})`
+                        : 'Individual'}
+                    </td>
                     <td>{formatDate(event.date)}</td>
                     <td>{event.registrations} / {event.maxCapacity}</td>
                     <td>{event.checkedIn}</td>

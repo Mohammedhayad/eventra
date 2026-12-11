@@ -2,6 +2,8 @@ import express from 'express'
 import cors from 'cors'
 import dotenv from 'dotenv'
 import mongoose from 'mongoose'
+import path from 'path'
+import { fileURLToPath } from 'url'
 import connectDB from './config/db.js'
 import authRoutes from './routes/authRoutes.js'
 import eventRoutes from './routes/eventRoutes.js'
@@ -14,6 +16,7 @@ dotenv.config()
 
 const app = express()
 const PORT = process.env.PORT || 5000
+const SERVER_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 
 // Websites allowed to call this API (comma-separated list in CLIENT_URL)
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
@@ -30,6 +33,7 @@ app.use(
   })
 )
 app.use(express.json())
+app.use('/uploads', express.static(path.join(SERVER_DIRECTORY, 'uploads')))
 
 app.get('/', (req, res) => {
   res.send('Eventra API is running')

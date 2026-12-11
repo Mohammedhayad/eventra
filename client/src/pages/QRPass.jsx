@@ -54,6 +54,15 @@ function QRPass() {
     month: 'short',
     year: 'numeric',
   })
+  const isTeamEvent = event.participationType === 'team'
+  const qrValue = isTeamEvent
+    ? JSON.stringify({
+        registrationCode: registration.registrationCode,
+        teamName: registration.teamName,
+        teamLeader: registration.teamLeader,
+        teamMembers: registration.teamMembers || [],
+      })
+    : registration.registrationCode
 
   return (
     <div>
@@ -73,11 +82,26 @@ function QRPass() {
             <p className="event-meta">📅 {formattedDate} · {event.time}</p>
             <p className="event-meta">📍 {event.venue}</p>
 
+            {isTeamEvent && (
+              <div className="pass-team-details">
+                <h4>{registration.teamName}</h4>
+                <p>
+                  <strong>Leader:</strong> {registration.teamLeader?.name}
+                </p>
+                <p>{registration.teamLeader?.collegeEmail}</p>
+                <p>{registration.teamLeader?.contactNumber}</p>
+                <p>
+                  <strong>Members:</strong>{' '}
+                  {registration.teamMembers?.join(', ') || 'No additional members'}
+                </p>
+              </div>
+            )}
+
             {isConfirmed ? (
               <>
                 <div className="pass-qr">
                   <QRCodeSVG
-                    value={registration.registrationCode}
+                    value={qrValue}
                     size={220}
                     level="M"
                     bgColor="#ffffff"

@@ -41,12 +41,52 @@ const eventSchema = new mongoose.Schema(
       required: [true, 'Maximum capacity is required'],
       min: [1, 'Capacity must be at least 1'],
     },
+    participationType: {
+      type: String,
+      enum: ['individual', 'team'],
+      default: 'individual',
+      required: true,
+    },
+    minTeamSize: {
+      type: Number,
+      default: 1,
+      required() {
+        return this.participationType === 'team'
+      },
+      validate: {
+        validator(value) {
+          return this.participationType !== 'team' || Number.isInteger(value) && value >= 2
+        },
+        message: 'Minimum team size must be an integer of at least 2',
+      },
+    },
+    maxTeamSize: {
+      type: Number,
+      default: 1,
+      required() {
+        return this.participationType === 'team'
+      },
+      validate: [
+        {
+          validator(value) {
+            return this.participationType !== 'team' ||
+              Number.isInteger(value) && value >= this.minTeamSize
+          },
+          message: 'Maximum team size must be an integer at least as large as the minimum',
+        },
+      ],
+    },
     registrationFee: {
       type: Number,
       default: 0,
       min: [0, 'Fee cannot be negative'],
     },
     imageUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    bannerUrl: {
       type: String,
       trim: true,
       default: '',

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import EventBanner from './EventBanner'
 import './EventCard.css'
 
 function EventCard({ event }) {
@@ -12,11 +13,16 @@ function EventCard({ event }) {
 
   return (
     <div className="event-card">
-      <div className="event-banner">{event.category}</div>
+      <EventBanner event={event} />
       <div className="event-body">
         <h3>{event.title}</h3>
         <p className="event-meta">📅 {formattedDate} · {event.time}</p>
         <p className="event-meta">📍 {event.venue}</p>
+        <p className="event-meta">
+          {event.participationType === 'team'
+            ? `Team · ${event.minTeamSize}–${event.maxTeamSize} members`
+            : 'Individual'}
+        </p>
         <p className="event-desc">{event.description}</p>
         <div className="event-footer">
           <span className={isFree ? 'badge badge-free' : 'badge badge-paid'}>

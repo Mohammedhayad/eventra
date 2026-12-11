@@ -13,6 +13,7 @@ function AdminUsers() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [updatingUser, setUpdatingUser] = useState('')
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -28,6 +29,21 @@ function AdminUsers() {
 
     fetchUsers()
   }, [])
+
+  const handleRoleChange = async (user, role) => {
+    setError('')
+    setUpdatingUser(user._id)
+    try {
+      const response = await api.patch(`/admin/users/${user._id}/role`, { role })
+      setUsers((current) =>
+        current.map((item) => item._id === user._id ? response.data.user : item)
+      )
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not update user role.')
+    } finally {
+      setUpdatingUser('')
+    }
+  }
 
   return (
     <div>
@@ -59,7 +75,21 @@ function AdminUsers() {
                   <td>{user.name}</td>
                   <td>{user.email}</td>
                   <td>{user.collegeId || '-'}</td>
-                  <td>{user.role}</td>
+                  <td>
+                    {user.role === 'admin' ? (
+                      user.role
+                    ) : (
+                      <select
+                        aria-label={`Role for ${user.name}`}
+                        value={user.role}
+                        disabled={updatingUser === user._id}
+                        onChange={(e) => handleRoleChange(user, e.target.value)}
+                      >
+                        <option value="student">Student</option>
+                        <option value="organizer">Organizer</option>
+                      </select>
+                    )}
+                  </td>
                   <td>{formatDate(user.createdAt)}</td>
                 </tr>
               ))}

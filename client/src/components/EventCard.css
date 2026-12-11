@@ -23,17 +23,6 @@
   transform: translateY(-2px);
 }
 
-.event-banner {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: var(--white);
-  padding: 36px 16px;
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .event-body {
   padding: 18px;
   display: flex;

@@ -40,6 +40,14 @@ function AppHeader() {
     )
   }
 
+  if (user?.role === 'organizer') {
+    links.push({
+      to: '/organizer',
+      label: 'My events',
+      active: pathname.startsWith('/organizer'),
+    })
+  }
+
   const initial = user ? user.name.trim().charAt(0).toUpperCase() : ''
 
   return (

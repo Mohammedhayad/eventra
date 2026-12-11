@@ -65,6 +65,20 @@ function MyRegistrations() {
                 <h3>{event.title}</h3>
                 <p className="event-meta">📅 {formatDate(event.date)} · {event.time}</p>
                 <p className="event-meta">📍 {event.venue}</p>
+                {event.participationType === 'team' && (
+                  <div className="registration-team-details">
+                    <p><strong>Team:</strong> {registration.teamName}</p>
+                    <p>
+                      <strong>Leader:</strong> {registration.teamLeader?.name}
+                      {' · '}{registration.teamLeader?.collegeEmail}
+                      {' · '}{registration.teamLeader?.contactNumber}
+                    </p>
+                    <p>
+                      <strong>Members:</strong>{' '}
+                      {registration.teamMembers?.join(', ') || 'No additional members'}
+                    </p>
+                  </div>
+                )}
                 <p className="event-meta">
                   Registered on {formatDate(registration.registeredAt)}
                 </p>

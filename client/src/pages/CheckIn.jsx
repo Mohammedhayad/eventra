@@ -28,6 +28,7 @@ function CheckIn() {
         message: data?.message || 'Could not reach the server. Is it running?',
         student: data?.student,
         event: data?.event,
+        team: data?.team,
         checkInTime: data?.checkInTime,
       })
     } finally {
@@ -118,6 +119,20 @@ function CheckIn() {
                 </>
               )}
               {result.event && <p>Event: {result.event.title}</p>}
+              {result.team && (
+                <div className="checkin-team-details">
+                  <p><strong>Team:</strong> {result.team.teamName}</p>
+                  <p>
+                    <strong>Leader:</strong> {result.team.teamLeader?.name}
+                    {' · '}{result.team.teamLeader?.collegeEmail}
+                    {' · '}{result.team.teamLeader?.contactNumber}
+                  </p>
+                  <p>
+                    <strong>Members:</strong>{' '}
+                    {result.team.teamMembers?.join(', ') || 'None'}
+                  </p>
+                </div>
+              )}
               {result.checkInTime && (
                 <p>
                   {result.type === 'success' ? 'Checked in at' : 'First checked in at'}{' '}

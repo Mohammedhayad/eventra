@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../services/api'
 import useAuth from '../hooks/useAuth'
+import { downloadEventReport } from '../utils/downloadEventReport'
 import './Auth.css'
 import './Admin.css'
 
@@ -12,6 +13,7 @@ function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [exportingEvent, setExportingEvent] = useState('')
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -42,6 +44,18 @@ function AdminDashboard() {
       setMessage('Event deleted successfully')
     } catch (err) {
       setError(err.response?.data?.message || 'Could not delete the event')
+    }
+  }
+
+  const handleExport = async (event) => {
+    setError('')
+    setExportingEvent(event._id)
+    try {
+      await downloadEventReport(event._id, event.title)
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not export registrations')
+    } finally {
+      setExportingEvent('')
     }
   }
 
@@ -100,6 +114,14 @@ function AdminDashboard() {
                   <td>
                     <div className="table-actions">
                       <Link to={`/admin/events/${event._id}/edit`}>Edit</Link>
+                      <Link to={`/events/${event._id}/checkin`}>Scan QR / Check-In</Link>
+                      <button
+                        type="button"
+                        disabled={exportingEvent === event._id}
+                        onClick={() => handleExport(event)}
+                      >
+                        {exportingEvent === event._id ? 'Exporting...' : 'Export Excel'}
+                      </button>
                       <button
                         className="link-btn-danger"
                         onClick={() => handleDelete(event._id, event.title)}

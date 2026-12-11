@@ -17,6 +17,8 @@ import AdminRegistrations from '@/pages/AdminRegistrations'
 import AdminUsers from '@/pages/AdminUsers'
 import EventForm from '@/pages/EventForm'
 import CheckIn from '@/pages/CheckIn'
+import EventCheckIn from '@/pages/EventCheckIn'
+import OrganizerDashboard from '@/pages/OrganizerDashboard'
 import NotFound from '@/pages/NotFound'
 import './components/EventCard.css'
 
@@ -35,6 +37,7 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<Profile />} />
+            <Route path="/events/:eventId/checkin" element={<EventCheckIn />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['student']} />}>
@@ -53,6 +56,12 @@ function App() {
               <Route path="/admin/events/new" element={<EventForm />} />
               <Route path="/admin/events/:id/edit" element={<EventForm />} />
             </Route>
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['organizer']} />}>
+            <Route path="/organizer" element={<OrganizerDashboard />} />
+            <Route path="/organizer/events/new" element={<EventForm />} />
+            <Route path="/organizer/events/:id/edit" element={<EventForm />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

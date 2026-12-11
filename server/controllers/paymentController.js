@@ -4,6 +4,7 @@ import Event from '../models/Event.js'
 import Registration from '../models/Registration.js'
 import Payment from '../models/Payment.js'
 import { getRazorpay } from '../config/razorpay.js'
+import { validateTeamRegistration } from '../utils/validators.js'
 
 export const createOrder = async (req, res) => {
   try {
@@ -28,6 +29,15 @@ export const createOrder = async (req, res) => {
       return res.status(400).json({ message: 'This event is free. Use the normal registration.' })
     }
 
+    let teamData = {}
+    if (event.participationType === 'team') {
+      const validation = validateTeamRegistration(event, req.body)
+      if (validation.error) {
+        return res.status(400).json({ message: validation.error })
+      }
+      teamData = validation.teamData
+    }
+
     let registration = await Registration.findOne({
       student: req.user._id,
       event: event._id,
@@ -50,10 +60,14 @@ export const createOrder = async (req, res) => {
       registration = await Registration.create({
         student: req.user._id,
         event: event._id,
+        ...teamData,
         registrationCode: crypto.randomUUID(),
         paymentStatus: 'pending',
         registrationStatus: 'pending',
       })
+    } else if (event.participationType === 'team') {
+      Object.assign(registration, teamData)
+      await registration.save()
     }
 
     // The amount comes from our database, never from the browser (Razorpay uses paise)
@@ -80,6 +94,9 @@ export const createOrder = async (req, res) => {
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ message: 'Please try again' })
+    }
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: error.message })
     }
     res.status(500).json({
       message: 'Could not create the payment order',
