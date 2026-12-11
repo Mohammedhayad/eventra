@@ -150,6 +150,11 @@ are JPEG, PNG, and WebP, up to 5 MB per image. Keep this directory on persistent
 storage when deploying the backend; local ephemeral storage will not preserve
 uploads across instance replacement.
 
+For phone testing on the same Wi-Fi, start the frontend with its Vite dev server
+and open the laptop's LAN address on the phone. The dev server binds to the
+network and proxies `/api` and `/uploads` to the local backend. For production,
+set `VITE_API_URL` to the reachable backend API URL.
+
 ### 3. Set up the frontend
 
 Open a second terminal:

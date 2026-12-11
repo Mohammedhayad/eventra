@@ -1,7 +1,4 @@
-const API_ORIGIN = new URL(
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
-  window.location.origin
-).origin
+import { API_ORIGIN } from './apiBaseUrl'
 
 export const getEventBannerUrl = (bannerUrl) => {
   if (!bannerUrl) return ''

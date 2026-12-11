@@ -1,8 +1,9 @@
 import axios from 'axios'
 import { getToken } from '../utils/storage'
+import { API_BASE_URL } from '../utils/apiBaseUrl'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: API_BASE_URL,
 })
 
 // Runs before every request: attaches the login token if we have one
