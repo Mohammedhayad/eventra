@@ -1,85 +1,80 @@
-import Registration from '../models/Registration.js'
+import jwt from 'jsonwebtoken'
+import mongoose from 'mongoose'
+import Event from '../models/Event.js'
+import { isValidCheckInPin } from '../utils/validators.js'
 
-const cleanCode = (value) => {
-  if (typeof value !== 'string') return ''
-  const code = value.trim()
-  if (!code.startsWith('{')) return code
+const getOwnedEvent = async (req, res) => {
+  const { eventId } = req.params
+  if (!mongoose.isValidObjectId(eventId)) {
+    res.status(400).json({ message: 'Invalid event id' })
+    return null
+  }
 
+  const event = await Event.findById(eventId).select('+checkInPin')
+  if (!event) {
+    res.status(404).json({ message: 'Event not found' })
+    return null
+  }
+  if (req.user.role !== 'organizer' || !event.createdBy.equals(req.user._id)) {
+    res.status(403).json({ message: 'Only this event organizer can access its check-in PIN' })
+    return null
+  }
+
+  return event
+}
+
+export const getEventCheckInPin = async (req, res) => {
   try {
-    const payload = JSON.parse(code)
-    return typeof payload.registrationCode === 'string'
-      ? payload.registrationCode.trim()
-      : ''
-  } catch {
-    return ''
+    const event = await getOwnedEvent(req, res)
+    if (!event) return
+    if (!isValidCheckInPin(event.checkInPin)) {
+      return res.status(404).json({ message: 'Check-in PIN has not been set for this event' })
+    }
+
+    res.json({ pin: event.checkInPin })
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message })
   }
 }
 
-export const checkInStudent = async (req, res) => {
+export const updateEventCheckInPin = async (req, res) => {
   try {
-    const code = cleanCode(req.body.registrationCode)
+    const event = await getOwnedEvent(req, res)
+    if (!event) return
 
-    if (!code) {
-      return res.status(400).json({ message: 'QR code is missing' })
+    const pin = req.body?.pin
+    if (!isValidCheckInPin(pin)) {
+      return res.status(400).json({ message: 'Check-in PIN must be exactly 6 digits' })
     }
 
-    const registration = await Registration.findOne({ registrationCode: code })
-      .populate('student', 'name email collegeId')
-      .populate('event', 'title date venue participationType')
+    event.checkInPin = pin
+    await event.save()
+    res.json({ message: 'Check-in PIN updated' })
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message })
+  }
+}
 
-    if (!registration || !registration.student || !registration.event) {
-      return res.status(404).json({ message: 'Invalid QR code. No registration found.' })
+export const verifyEventCheckInPin = async (req, res) => {
+  try {
+    const event = await getOwnedEvent(req, res)
+    if (!event) return
+
+    const pin = req.body?.pin
+    if (!isValidCheckInPin(pin) || pin !== event.checkInPin) {
+      return res.status(401).json({ message: 'Invalid 6-digit check-in PIN' })
     }
 
-    const details = {
-      student: registration.student,
-      event: registration.event,
-      team: registration.event.participationType === 'team'
-        ? {
-            teamName: registration.teamName,
-            teamLeader: registration.teamLeader,
-            teamMembers: registration.teamMembers,
-          }
-        : null,
-    }
-
-    if (registration.registrationStatus !== 'confirmed') {
-      return res.status(400).json({
-        message: 'This registration is not confirmed (payment pending).',
-        ...details,
-      })
-    }
-
-    if (registration.checkedIn) {
-      return res.status(409).json({
-        message: 'Already checked in',
-        checkInTime: registration.checkedInAt || registration.checkInTime,
-        ...details,
-      })
-    }
-
-    // Succeeds only if nobody else checked this registration in a moment ago
-    const checkedInAt = new Date()
-    const updated = await Registration.findOneAndUpdate(
-      { _id: registration._id, checkedIn: false },
+    const token = jwt.sign(
       {
-        checkedIn: true,
-        checkedInAt,
-        checkedInBy: req.user._id,
-        checkInTime: checkedInAt,
+        eventId: String(event._id),
+        organizerId: String(req.user._id),
+        purpose: 'checkin',
       },
-      { new: true }
+      process.env.JWT_SECRET,
+      { expiresIn: '8h' }
     )
-
-    if (!updated) {
-      return res.status(409).json({ message: 'Already checked in', ...details })
-    }
-
-    res.json({
-      message: 'Check-in successful',
-      checkInTime: updated.checkInTime,
-      ...details,
-    })
+    res.json({ token })
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message })
   }

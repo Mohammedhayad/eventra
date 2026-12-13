@@ -3,6 +3,7 @@ import Event from '../models/Event.js'
 import Club from '../models/Club.js'
 import Registration from '../models/Registration.js'
 import { EVENT_CATEGORIES } from '../utils/constants.js'
+import { isValidCheckInPin } from '../utils/validators.js'
 
 const EVENT_FIELDS = [
   'title',
@@ -145,8 +146,11 @@ export const getEventRegistrations = async (req, res) => {
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
-    if (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id)) {
-      return res.status(403).json({ message: 'You cannot view registrations for this event' })
+    if (
+      req.user.role !== 'organizer' ||
+      !event.createdBy.equals(req.user._id)
+    ) {
+      return res.status(403).json({ message: 'Only this event organizer can view its registrations' })
     }
 
     const registrations = await Registration.find({
@@ -165,6 +169,11 @@ export const getEventRegistrations = async (req, res) => {
 
 export const createEvent = async (req, res) => {
   try {
+    const checkInPin = req.body?.checkInPin
+    if (!isValidCheckInPin(checkInPin)) {
+      return res.status(400).json({ message: 'Check-in PIN must be exactly 6 digits' })
+    }
+
     const data = pickEventFields(req.body)
     const clubError = await validateClub(data.club)
     if (clubError) {
@@ -178,11 +187,14 @@ export const createEvent = async (req, res) => {
 
     const event = await Event.create({
       ...fields.fields,
+      checkInPin,
       bannerUrl: req.file ? `/uploads/banners/${req.file.filename}` : '',
       createdBy: req.user._id,
     })
 
-    res.status(201).json({ message: 'Event created successfully', event })
+    const eventResponse = event.toObject()
+    delete eventResponse.checkInPin
+    res.status(201).json({ message: 'Event created successfully', event: eventResponse })
   } catch (error) {
     handleError(res, error)
   }

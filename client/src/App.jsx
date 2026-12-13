@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import AppLayout from '@/layouts/AppLayout'
 import LegacyShell from '@/layouts/LegacyShell'
 import ProtectedRoute from '@/components/ProtectedRoute'
@@ -16,7 +16,6 @@ import AdminAnalytics from '@/pages/AdminAnalytics'
 import AdminRegistrations from '@/pages/AdminRegistrations'
 import AdminUsers from '@/pages/AdminUsers'
 import EventForm from '@/pages/EventForm'
-import CheckIn from '@/pages/CheckIn'
 import EventCheckIn from '@/pages/EventCheckIn'
 import OrganizerDashboard from '@/pages/OrganizerDashboard'
 import NotFound from '@/pages/NotFound'
@@ -56,10 +55,11 @@ function App() {
               <Route path="/admin/analytics" element={<AdminAnalytics />} />
               <Route path="/admin/registrations" element={<AdminRegistrations />} />
               <Route path="/admin/users" element={<AdminUsers />} />
-              <Route path="/admin/checkin" element={<CheckIn />} />
+              <Route path="/admin/checkin" element={<Navigate to="/admin" replace />} />
               <Route path="/admin/events/new" element={<EventForm />} />
               <Route path="/admin/events/:id/edit" element={<EventForm />} />
             </Route>
+            <Route path="/checkin" element={<Navigate to="/admin" replace />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['organizer']} />}>

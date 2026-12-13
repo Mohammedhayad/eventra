@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../services/api'
 import useAuth from '../hooks/useAuth'
+import EventAnalyticsPanel from '../components/EventAnalyticsPanel'
 import { downloadEventReport } from '../utils/downloadEventReport'
 import './Auth.css'
 import './Admin.css'
@@ -82,6 +83,8 @@ function AdminDashboard() {
       {message && <div className="alert alert-success">{message}</div>}
       {loading && <p>Loading events...</p>}
 
+      {!loading && events.length > 0 && <EventAnalyticsPanel events={events} />}
+
       {!loading && events.length === 0 && !error && (
         <div className="table-wrapper">
           <p className="empty-state">
@@ -114,7 +117,6 @@ function AdminDashboard() {
                   <td>
                     <div className="table-actions">
                       <Link to={`/admin/events/${event._id}/edit`}>Edit</Link>
-                      <Link to={`/events/${event._id}/checkin`}>Scan QR / Check-In</Link>
                       <button
                         type="button"
                         disabled={exportingEvent === event._id}

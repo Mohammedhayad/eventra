@@ -9,7 +9,6 @@ function AdminLayout() {
         <NavLink to="/admin/analytics">Analytics</NavLink>
         <NavLink to="/admin/registrations">Registrations</NavLink>
         <NavLink to="/admin/users">Users</NavLink>
-        <NavLink to="/admin/checkin">Check-in</NavLink>
       </nav>
       <Outlet />
     </div>

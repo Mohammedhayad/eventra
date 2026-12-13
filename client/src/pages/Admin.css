@@ -157,3 +157,27 @@
   border-radius: 10px;
   background: #fce7eb;
 }
+
+.checkin-pin-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.checkin-pin-badge button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.checkin-pin-badge button:disabled {
+  cursor: wait;
+}
+
+.checkin-pin-error {
+  color: #b91c1c;
+}

@@ -7,9 +7,9 @@ import { fileURLToPath } from 'url'
 import connectDB from './config/db.js'
 import authRoutes from './routes/authRoutes.js'
 import eventRoutes from './routes/eventRoutes.js'
+import analyticsRoutes from './routes/analyticsRoutes.js'
 import registrationRoutes from './routes/registrationRoutes.js'
 import paymentRoutes from './routes/paymentRoutes.js'
-import checkinRoutes from './routes/checkinRoutes.js'
 import adminRoutes from './routes/adminRoutes.js'
 import clubRoutes from './routes/clubRoutes.js'
 
@@ -50,10 +50,10 @@ app.get('/api/health', (req, res) => {
 })
 
 app.use('/api/auth', authRoutes)
+app.use('/api/events', analyticsRoutes)
 app.use('/api/events', eventRoutes)
 app.use('/api/clubs', clubRoutes)
 app.use('/api/payments', paymentRoutes)
-app.use('/api/checkin', checkinRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api', registrationRoutes)
 

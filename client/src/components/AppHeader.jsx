@@ -31,18 +31,11 @@ function AppHeader() {
   }
 
   if (user?.role === 'admin') {
-    links.push(
-      {
-        to: '/admin',
-        label: 'Admin',
-        active: pathname.startsWith('/admin') && !pathname.startsWith('/admin/checkin'),
-      },
-      {
-        to: '/admin/checkin',
-        label: 'Check-in',
-        active: pathname.startsWith('/admin/checkin'),
-      }
-    )
+    links.push({
+      to: '/admin',
+      label: 'Admin',
+      active: pathname.startsWith('/admin'),
+    })
   }
 
   if (user?.role === 'organizer') {

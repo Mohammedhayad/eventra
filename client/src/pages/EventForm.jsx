@@ -25,6 +25,7 @@ function EventForm() {
     venue: '',
     maxCapacity: '',
     registrationFee: '0',
+    checkInPin: '',
     participationType: 'individual',
     minTeamSize: '2',
     maxTeamSize: '2',
@@ -141,6 +142,11 @@ function EventForm() {
 
     if (Number(formData.registrationFee) < 0) {
       setError('Registration fee cannot be negative')
+      return
+    }
+
+    if (!isEditing && (formData.checkInPin.length !== 6 || !/^\d{6}$/.test(formData.checkInPin))) {
+      setError('Check-in PIN must be exactly 6 digits')
       return
     }
 
@@ -349,6 +355,28 @@ function EventForm() {
               placeholder="e.g. Main Auditorium"
             />
           </div>
+
+          {!isEditing && (
+            <div className="form-group">
+              <label htmlFor="checkInPin">6-digit Check-In PIN</label>
+              <input
+                id="checkInPin"
+                name="checkInPin"
+                type="text"
+                inputMode="numeric"
+                pattern="\d{6}"
+                maxLength={6}
+                minLength={6}
+                value={formData.checkInPin}
+                onChange={handleChange}
+                placeholder="e.g. 123456"
+                required
+              />
+              <span className="form-hint">
+                This PIN unlocks the QR scanner for this event at the venue.
+              </span>
+            </div>
+          )}
 
           <div className="form-group">
             <label htmlFor="participationType">Participation type</label>

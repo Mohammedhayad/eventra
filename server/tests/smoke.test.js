@@ -32,6 +32,9 @@ test('events list is public', async () => {
   const { status, body } = await request('/api/events')
   assert.equal(status, 200)
   assert.ok(Array.isArray(body.events))
+  assert.ok(body.events.every(
+    (event) => !Object.prototype.hasOwnProperty.call(event, 'checkInPin')
+  ))
 })
 
 test('clubs directory is public and includes upcoming event counts', async () => {
@@ -113,13 +116,38 @@ test('creating a payment order without logging in is blocked', async () => {
   assert.equal(status, 401)
 })
 
-test('check-in without logging in is blocked', async () => {
+test('global check-in endpoint is no longer available', async () => {
   const { status } = await postJson('/api/checkin', { registrationCode: 'abc' })
+  assert.equal(status, 404)
+})
+
+test('event check-in without logging in is blocked', async () => {
+  const { status } = await postJson(
+    '/api/events/507f1f77bcf86cd799439011/checkin',
+    { registrationCode: 'abc' }
+  )
   assert.equal(status, 401)
 })
 
-test('admin analytics without logging in is blocked', async () => {
+test('event check-in PIN endpoints require authentication', async () => {
+  const eventId = '507f1f77bcf86cd799439011'
+  const pinResponse = await request(`/api/events/${eventId}/my-pin`)
+  const verifyResponse = await postJson(
+    `/api/events/${eventId}/verify-checkin-pin`,
+    { pin: '123456' }
+  )
+
+  assert.equal(pinResponse.status, 401)
+  assert.equal(verifyResponse.status, 401)
+})
+
+test('global admin analytics endpoint is no longer available', async () => {
   const { status } = await request('/api/admin/analytics')
+  assert.equal(status, 404)
+})
+
+test('event analytics without logging in is blocked', async () => {
+  const { status } = await request('/api/events/507f1f77bcf86cd799439011/analytics')
   assert.equal(status, 401)
 })
 

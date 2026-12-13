@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { EVENT_CATEGORIES } from '../utils/constants.js'
+import { isValidCheckInPin } from '../utils/validators.js'
 
 const eventSchema = new mongoose.Schema(
   {
@@ -80,6 +81,18 @@ const eventSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: [0, 'Fee cannot be negative'],
+    },
+    checkInPin: {
+      type: String,
+      required: [true, 'Check-in PIN is required'],
+      match: [/^\d{6}$/, 'Check-in PIN must be exactly 6 digits'],
+      minlength: 6,
+      maxlength: 6,
+      validate: {
+        validator: isValidCheckInPin,
+        message: 'Check-in PIN must be exactly 6 digits',
+      },
+      select: false,
     },
     imageUrl: {
       type: String,
