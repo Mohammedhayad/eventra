@@ -7,7 +7,8 @@
     "test": "node --test tests/smoke.test.js",
     "dev": "nodemon server.js",
     "start": "node server.js",
-    "seed:admin": "node utils/seedAdmin.js"
+    "seed:admin": "node utils/seedAdmin.js",
+    "seed:clubs": "node seeds/seedClubs.js"
   },
   "keywords": [],
   "type": "module",

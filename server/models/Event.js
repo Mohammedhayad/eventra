@@ -91,6 +91,11 @@ const eventSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    club: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Club',
+      default: null,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

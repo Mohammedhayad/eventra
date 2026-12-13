@@ -14,10 +14,12 @@ function EventForm() {
   const dashboardPath = user?.role === 'organizer' ? '/organizer' : '/admin'
 
   const [categories, setCategories] = useState([])
+  const [clubs, setClubs] = useState([])
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     category: '',
+    club: '',
     date: '',
     time: '',
     venue: '',
@@ -44,8 +46,12 @@ function EventForm() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const categoriesResponse = await api.get('/events/categories')
+        const [categoriesResponse, clubsResponse] = await Promise.all([
+          api.get('/events/categories'),
+          api.get('/clubs'),
+        ])
         setCategories(categoriesResponse.data.categories)
+        setClubs(clubsResponse.data.clubs)
 
         if (isEditing) {
           const eventResponse = await api.get(`/events/${id}`)
@@ -57,6 +63,7 @@ function EventForm() {
             title: event.title,
             description: event.description,
             category: event.category,
+            club: event.club?._id || event.club || '',
             date: event.date.slice(0, 10),
             time: event.time,
             venue: event.venue,
@@ -284,6 +291,23 @@ function EventForm() {
               {categories.map((category) => (
                 <option key={category} value={category}>
                   {category}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="club">Hosting club / society</label>
+            <select
+              id="club"
+              name="club"
+              value={formData.club}
+              onChange={handleChange}
+            >
+              <option value="">Other / General</option>
+              {clubs.map((club) => (
+                <option key={club._id} value={club._id}>
+                  {club.name}
                 </option>
               ))}
             </select>

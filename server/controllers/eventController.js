@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import Event from '../models/Event.js'
+import Club from '../models/Club.js'
 import Registration from '../models/Registration.js'
 import { EVENT_CATEGORIES } from '../utils/constants.js'
 
@@ -13,6 +14,7 @@ const EVENT_FIELDS = [
   'maxCapacity',
   'registrationFee',
   'imageUrl',
+  'club',
   'participationType',
   'minTeamSize',
   'maxTeamSize',
@@ -26,7 +28,17 @@ const pickEventFields = (body) => {
       data[field] = body[field]
     }
   })
+  if (data.club === '') {
+    data.club = null
+  }
   return data
+}
+
+const validateClub = async (clubId) => {
+  if (clubId == null) return null
+  if (!mongoose.isValidObjectId(clubId)) return 'Invalid hosting club'
+  const club = await Club.exists({ _id: clubId, isActive: true })
+  return club ? null : 'Hosting club not found'
 }
 
 const normalizeParticipationFields = (data, existing = {}) => {
@@ -79,7 +91,15 @@ export const getCategories = (req, res) => {
 
 export const getEvents = async (req, res) => {
   try {
-    const events = await Event.find().sort({ date: 1 })
+    const filter = {}
+    if (req.query.club) {
+      if (!mongoose.isValidObjectId(req.query.club)) {
+        return res.status(400).json({ message: 'Invalid club id' })
+      }
+      filter.club = req.query.club
+    }
+
+    const events = await Event.find(filter).populate('club', 'name shortCode').sort({ date: 1 })
     res.json({ count: events.length, events })
   } catch (error) {
     handleError(res, error)
@@ -101,7 +121,9 @@ export const getEventById = async (req, res) => {
       return res.status(400).json({ message: 'Invalid event id' })
     }
 
-    const event = await Event.findById(req.params.id).populate('createdBy', 'name')
+    const event = await Event.findById(req.params.id)
+      .populate('createdBy', 'name')
+      .populate('club', 'name shortCode')
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
@@ -143,7 +165,13 @@ export const getEventRegistrations = async (req, res) => {
 
 export const createEvent = async (req, res) => {
   try {
-    const fields = normalizeParticipationFields(pickEventFields(req.body))
+    const data = pickEventFields(req.body)
+    const clubError = await validateClub(data.club)
+    if (clubError) {
+      return res.status(400).json({ message: clubError })
+    }
+
+    const fields = normalizeParticipationFields(data)
     if (fields.error) {
       return res.status(400).json({ message: fields.error })
     }
@@ -174,7 +202,13 @@ export const updateEvent = async (req, res) => {
       return res.status(403).json({ message: 'You cannot edit this event' })
     }
 
-    const fields = normalizeParticipationFields(pickEventFields(req.body), event)
+    const data = pickEventFields(req.body)
+    const clubError = await validateClub(data.club)
+    if (clubError) {
+      return res.status(400).json({ message: clubError })
+    }
+
+    const fields = normalizeParticipationFields(data, event)
     if (fields.error) {
       return res.status(400).json({ message: fields.error })
     }

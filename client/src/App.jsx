@@ -20,6 +20,8 @@ import CheckIn from '@/pages/CheckIn'
 import EventCheckIn from '@/pages/EventCheckIn'
 import OrganizerDashboard from '@/pages/OrganizerDashboard'
 import NotFound from '@/pages/NotFound'
+import ClubsPage from '@/pages/ClubsPage'
+import ClubDetails from '@/pages/ClubDetails'
 import './components/EventCard.css'
 
 function App() {
@@ -31,6 +33,8 @@ function App() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<Discover />} />
         <Route path="/events" element={<Discover />} />
+        <Route path="/clubs" element={<ClubsPage />} />
+        <Route path="/clubs/:clubId" element={<ClubDetails />} />
 
         <Route element={<LegacyShell />}>
           <Route path="/events/:id" element={<EventDetails />} />

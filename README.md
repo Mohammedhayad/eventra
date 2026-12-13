@@ -49,6 +49,7 @@ Campus events are announced through scattered channels (social media, messaging 
 - **Role-based access:** separate permissions for Student, Organizer and Admin (JWT).
 - **Event approval flow:** new events are "pending" until an admin approves them.
 - **Search and filters:** find events by name or category.
+- **Clubs directory:** browse campus groups by category, read club profiles and find their events.
 - **Online registration and payments:** Razorpay checkout for paid events.
 - **My Registrations:** students see all their registrations in one page.
 - **QR entry pass:** a unique QR code for every registration.
@@ -143,6 +144,13 @@ npm run dev
 ```
 
 The API runs at `http://localhost:5000`.
+
+To populate the campus clubs and societies directory, run this from `server/`
+after configuring MongoDB:
+
+```bash
+npm run seed:clubs
+```
 
 Event banner images uploaded through the event form are stored in
 `server/uploads/banners/` and served from `/uploads/banners/`. Supported formats

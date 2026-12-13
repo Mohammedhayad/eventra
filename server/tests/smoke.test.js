@@ -34,6 +34,23 @@ test('events list is public', async () => {
   assert.ok(Array.isArray(body.events))
 })
 
+test('clubs directory is public and includes upcoming event counts', async () => {
+  const { status, body } = await request('/api/clubs')
+  assert.equal(status, 200)
+  assert.ok(Array.isArray(body.clubs))
+  assert.ok(body.clubs.every((club) => Number.isInteger(club.upcomingEventCount)))
+})
+
+test('a malformed club id is rejected', async () => {
+  const { status } = await request('/api/clubs/not-an-id')
+  assert.equal(status, 400)
+})
+
+test('event club filter rejects a malformed id', async () => {
+  const { status } = await request('/api/events?club=not-an-id')
+  assert.equal(status, 400)
+})
+
 test('categories list includes Cultural', async () => {
   const { status, body } = await request('/api/events/categories')
   assert.equal(status, 200)

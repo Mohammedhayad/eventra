@@ -11,6 +11,7 @@ import registrationRoutes from './routes/registrationRoutes.js'
 import paymentRoutes from './routes/paymentRoutes.js'
 import checkinRoutes from './routes/checkinRoutes.js'
 import adminRoutes from './routes/adminRoutes.js'
+import clubRoutes from './routes/clubRoutes.js'
 
 dotenv.config()
 
@@ -50,6 +51,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/events', eventRoutes)
+app.use('/api/clubs', clubRoutes)
 app.use('/api/payments', paymentRoutes)
 app.use('/api/checkin', checkinRoutes)
 app.use('/api/admin', adminRoutes)

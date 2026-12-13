@@ -13,6 +13,11 @@ function AppHeader() {
       label: 'Discover',
       active: pathname === '/' || pathname.startsWith('/events'),
     },
+    {
+      to: '/clubs',
+      label: 'Clubs',
+      active: pathname.startsWith('/clubs'),
+    },
   ]
 
   if (user?.role === 'student') {
