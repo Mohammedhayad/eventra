@@ -3,7 +3,7 @@ import Event from '../models/Event.js'
 import Club from '../models/Club.js'
 import Registration from '../models/Registration.js'
 import { EVENT_CATEGORIES } from '../utils/constants.js'
-import { isValidCheckInPin } from '../utils/validators.js'
+import { isValidEventPin } from '../utils/validators.js'
 
 const EVENT_FIELDS = [
   'title',
@@ -137,12 +137,12 @@ export const getEventById = async (req, res) => {
 
 export const getEventRegistrations = async (req, res) => {
   try {
-    const { id } = req.params
-    if (!mongoose.isValidObjectId(id)) {
+    const { eventId } = req.params
+    if (!mongoose.isValidObjectId(eventId)) {
       return res.status(400).json({ message: 'Invalid event id' })
     }
 
-    const event = await Event.findById(id)
+    const event = await Event.findById(eventId)
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
@@ -169,9 +169,9 @@ export const getEventRegistrations = async (req, res) => {
 
 export const createEvent = async (req, res) => {
   try {
-    const checkInPin = req.body?.checkInPin
-    if (!isValidCheckInPin(checkInPin)) {
-      return res.status(400).json({ message: 'Check-in PIN must be exactly 6 digits' })
+    const eventPin = req.body?.eventPin
+    if (!isValidEventPin(eventPin)) {
+      return res.status(400).json({ message: 'Event PIN must be exactly 6 digits' })
     }
 
     const data = pickEventFields(req.body)
@@ -187,12 +187,13 @@ export const createEvent = async (req, res) => {
 
     const event = await Event.create({
       ...fields.fields,
-      checkInPin,
+      eventPin,
       bannerUrl: req.file ? `/uploads/banners/${req.file.filename}` : '',
       createdBy: req.user._id,
     })
 
     const eventResponse = event.toObject()
+    delete eventResponse.eventPin
     delete eventResponse.checkInPin
     res.status(201).json({ message: 'Event created successfully', event: eventResponse })
   } catch (error) {

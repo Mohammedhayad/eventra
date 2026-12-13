@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import api from '../services/api'
 import useAuth from '../hooks/useAuth'
-import EventAnalyticsPanel from '../components/EventAnalyticsPanel'
-import { downloadEventReport } from '../utils/downloadEventReport'
+import EventDeleteControl from '../components/EventDeleteControl'
 import './Admin.css'
 
 const formatDate = (date) =>
@@ -14,8 +13,8 @@ const formatDate = (date) =>
     year: 'numeric',
   })
 
-function CheckInPinBadge({ eventId }) {
-  const [pin, setPin] = useState('')
+function EventPinBadge({ eventId }) {
+  const [eventPin, setEventPin] = useState('')
   const [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -28,7 +27,7 @@ function CheckInPinBadge({ eventId }) {
       setVisible(false)
       return
     }
-    if (pin) {
+    if (eventPin) {
       setVisible(true)
       return
     }
@@ -37,10 +36,10 @@ function CheckInPinBadge({ eventId }) {
     setError('')
     try {
       const response = await api.get(`/events/${eventId}/my-pin`)
-      setPin(response.data.pin)
+      setEventPin(response.data.eventPin)
       setVisible(true)
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not load check-in PIN.')
+      setError(err.response?.data?.message || 'Could not load Event PIN.')
     } finally {
       setLoading(false)
     }
@@ -56,13 +55,13 @@ function CheckInPinBadge({ eventId }) {
 
     setLoading(true)
     try {
-      await api.put(`/events/${eventId}/my-pin`, { pin: newPin })
-      setPin(newPin)
+      await api.put(`/events/${eventId}/my-pin`, { eventPin: newPin })
+      setEventPin(newPin)
       setVisible(true)
       setEditing(false)
       setNewPin('')
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not update check-in PIN.')
+      setError(err.response?.data?.message || 'Could not update Event PIN.')
     } finally {
       setLoading(false)
     }
@@ -70,12 +69,12 @@ function CheckInPinBadge({ eventId }) {
 
   return (
     <div className="checkin-pin-badge">
-      <span><strong>Check-In PIN:</strong> {visible ? pin : '••••••'}</span>
+      <span><strong>Event PIN:</strong> {visible ? eventPin : '••••••'}</span>
       {!editing && (
         <>
           <button
             type="button"
-            aria-label={visible ? 'Hide check-in PIN' : 'Show check-in PIN'}
+            aria-label={visible ? 'Hide Event PIN' : 'Show Event PIN'}
             aria-expanded={visible}
             onClick={togglePin}
             disabled={loading}
@@ -105,8 +104,8 @@ function CheckInPinBadge({ eventId }) {
             inputMode="numeric"
             pattern="\d{6}"
             maxLength={6}
-            aria-label="New 6-digit check-in PIN"
-            placeholder="New 6-digit PIN"
+            aria-label="New 6-Digit Event PIN"
+            placeholder="New 6-Digit Event PIN"
             value={newPin}
             onChange={(event) => setNewPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
             required
@@ -127,7 +126,6 @@ function OrganizerDashboard() {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [exportingEvent, setExportingEvent] = useState('')
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -144,18 +142,6 @@ function OrganizerDashboard() {
     fetchEvents()
   }, [])
 
-  const handleExport = async (event) => {
-    setError('')
-    setExportingEvent(event._id)
-    try {
-      await downloadEventReport(event._id, event.title)
-    } catch {
-      setError('Could not export registrations.')
-    } finally {
-      setExportingEvent('')
-    }
-  }
-
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8">
       <div className="admin-header">
@@ -168,7 +154,6 @@ function OrganizerDashboard() {
 
       {error && <p className="alert alert-error">{error}</p>}
       {loading && <p>Loading your events...</p>}
-      {!loading && events.length > 0 && <EventAnalyticsPanel events={events} />}
       {!loading && events.length === 0 && !error && (
         <div className="table-wrapper">
           <p className="empty-state">You have not created any events yet.</p>
@@ -203,17 +188,16 @@ function OrganizerDashboard() {
                       {user?.role === 'organizer' &&
                         String(event.createdBy?._id || event.createdBy) === String(user._id) && (
                           <>
-                            <Link to={`/events/${event._id}/checkin`}>Scan QR / Check-In</Link>
-                            <CheckInPinBadge eventId={event._id} />
+                            <Link to={`/events/${event._id}/checkin`}>Manage Event</Link>
+                            <EventPinBadge eventId={event._id} />
+                            <EventDeleteControl
+                              event={event}
+                              onDeleted={(eventId) =>
+                                setEvents((current) => current.filter((item) => item._id !== eventId))
+                              }
+                            />
                           </>
                         )}
-                      <button
-                        type="button"
-                        disabled={exportingEvent === event._id}
-                        onClick={() => handleExport(event)}
-                      >
-                        {exportingEvent === event._id ? 'Exporting...' : 'Export Excel'}
-                      </button>
                     </div>
                   </td>
                 </tr>

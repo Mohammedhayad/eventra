@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 import { EVENT_CATEGORIES } from '../utils/constants.js'
-import { isValidCheckInPin } from '../utils/validators.js'
+import { isValidEventPin } from '../utils/validators.js'
 
 const eventSchema = new mongoose.Schema(
   {
@@ -82,16 +82,21 @@ const eventSchema = new mongoose.Schema(
       default: 0,
       min: [0, 'Fee cannot be negative'],
     },
-    checkInPin: {
+    eventPin: {
       type: String,
-      required: [true, 'Check-in PIN is required'],
-      match: [/^\d{6}$/, 'Check-in PIN must be exactly 6 digits'],
+      required: [true, 'Event PIN is required'],
+      match: [/^\d{6}$/, 'Event PIN must be exactly 6 digits'],
       minlength: 6,
       maxlength: 6,
       validate: {
-        validator: isValidCheckInPin,
-        message: 'Check-in PIN must be exactly 6 digits',
+        validator: isValidEventPin,
+        message: 'Event PIN must be exactly 6 digits',
       },
+      select: false,
+    },
+    // Hidden legacy field for migrating documents created before eventPin.
+    checkInPin: {
+      type: String,
       select: false,
     },
     imageUrl: {
@@ -117,6 +122,13 @@ const eventSchema = new mongoose.Schema(
   },
   { timestamps: true }
 )
+
+eventSchema.pre('validate', function migrateLegacyEventPin() {
+  if (!this.eventPin && isValidEventPin(this.checkInPin)) {
+    this.eventPin = this.checkInPin
+    this.checkInPin = undefined
+  }
+})
 
 const Event = mongoose.model('Event', eventSchema)
 

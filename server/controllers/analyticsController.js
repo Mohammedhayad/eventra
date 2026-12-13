@@ -17,7 +17,7 @@ export const getEventAnalytics = async (req, res) => {
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
-    if (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id)) {
+    if (!['admin', 'organizer'].includes(req.user.role) || !event.createdBy.equals(req.user._id)) {
       return res.status(403).json({ message: 'You cannot view analytics for this event' })
     }
 

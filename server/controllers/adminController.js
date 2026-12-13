@@ -1,37 +1,5 @@
 import mongoose from 'mongoose'
 import User from '../models/User.js'
-import Registration from '../models/Registration.js'
-
-export const getAllRegistrations = async (req, res) => {
-  try {
-    const filter = {}
-    const { eventId } = req.query
-
-    if (eventId !== undefined) {
-      if (typeof eventId !== 'string' || !mongoose.isValidObjectId(eventId)) {
-        return res.status(400).json({ message: 'Invalid event id' })
-      }
-      filter.event = eventId
-    }
-
-    const registrations = await Registration.find(filter)
-      .populate('student', 'name email collegeId')
-      .populate('event', 'title date participationType minTeamSize maxTeamSize')
-      .sort({ registeredAt: -1 })
-
-    // Skip registrations whose student or event no longer exists
-    const validRegistrations = registrations.filter(
-      (registration) => registration.student && registration.event
-    )
-
-    res.json({
-      count: validRegistrations.length,
-      registrations: validRegistrations,
-    })
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message })
-  }
-}
 
 export const getAllUsers = async (req, res) => {
   try {

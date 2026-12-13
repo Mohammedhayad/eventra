@@ -13,7 +13,7 @@ const eventFields = {
   time: '9:00 AM',
   venue: 'Campus',
   maxCapacity: 100,
-  checkInPin: '123456',
+  eventPin: '123456',
   createdBy: new mongoose.Types.ObjectId(),
 }
 const registration = {
@@ -104,15 +104,27 @@ test('event model requires valid team size bounds only for team events', async (
   await assert.rejects(invalidTeamEvent.validate())
 })
 
-test('event model requires a hidden six-digit numeric check-in PIN', async () => {
-  assert.equal(Event.schema.path('checkInPin').options.select, false)
+test('event model requires a hidden six-digit Event PIN', async () => {
+  assert.equal(Event.schema.path('eventPin').options.select, false)
 
-  const missingPin = new Event({ ...eventFields, checkInPin: undefined })
+  const missingPin = new Event({ ...eventFields, eventPin: undefined })
   await assert.rejects(missingPin.validate())
 
-  const invalidPin = new Event({ ...eventFields, checkInPin: '12A456' })
+  const invalidPin = new Event({ ...eventFields, eventPin: '12A456' })
   await assert.rejects(invalidPin.validate())
 
-  const pinWithNewline = new Event({ ...eventFields, checkInPin: '123456\n' })
+  const pinWithNewline = new Event({ ...eventFields, eventPin: '123456\n' })
   await assert.rejects(pinWithNewline.validate())
+})
+
+test('event model migrates legacy check-in PIN values to eventPin', async () => {
+  const legacyEvent = new Event({
+    ...eventFields,
+    eventPin: undefined,
+    checkInPin: '654321',
+  })
+
+  await legacyEvent.validate()
+  assert.equal(legacyEvent.eventPin, '654321')
+  assert.equal(legacyEvent.checkInPin, undefined)
 })

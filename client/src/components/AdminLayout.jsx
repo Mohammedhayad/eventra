@@ -7,7 +7,6 @@ function AdminLayout() {
       <nav className="admin-tabs">
         <NavLink to="/admin" end>Events</NavLink>
         <NavLink to="/admin/analytics">Analytics</NavLink>
-        <NavLink to="/admin/registrations">Registrations</NavLink>
         <NavLink to="/admin/users">Users</NavLink>
       </nav>
       <Outlet />

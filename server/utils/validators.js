@@ -8,7 +8,7 @@ export const COLLEGE_EMAIL_MESSAGE =
 export const isCollegeEmail = (email) =>
   typeof email === 'string' && COLLEGE_EMAIL_REGEX.test(email.trim())
 
-export const isValidCheckInPin = (pin) =>
+export const isValidEventPin = (pin) =>
   typeof pin === 'string' && pin.length === 6 && /^\d{6}$/.test(pin)
 
 export const validateTeamRegistration = (event, body) => {

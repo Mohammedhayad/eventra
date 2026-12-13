@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../services/api'
 import useAuth from '../hooks/useAuth'
+import useEventCodeSession from '../hooks/useEventCodeSession'
+import EventCodeGate from '../components/EventCodeGate'
 import { getEventBannerUrl } from '../utils/eventBannerUrl'
 import './Auth.css'
 import './Admin.css'
@@ -11,6 +13,7 @@ function EventForm() {
   const isEditing = Boolean(id)
   const navigate = useNavigate()
   const { user } = useAuth()
+  const session = useEventCodeSession(id || 'new-event')
   const dashboardPath = user?.role === 'organizer' ? '/organizer' : '/admin'
 
   const [categories, setCategories] = useState([])
@@ -25,7 +28,7 @@ function EventForm() {
     venue: '',
     maxCapacity: '',
     registrationFee: '0',
-    checkInPin: '',
+    eventPin: '',
     participationType: 'individual',
     minTeamSize: '2',
     maxTeamSize: '2',
@@ -37,6 +40,7 @@ function EventForm() {
   const [bannerFile, setBannerFile] = useState(null)
   const [bannerPreview, setBannerPreview] = useState('')
   const [removeBanner, setRemoveBanner] = useState(false)
+  const [loadedEventToken, setLoadedEventToken] = useState('')
 
   useEffect(() => () => {
     if (bannerPreview.startsWith('blob:')) {
@@ -45,17 +49,25 @@ function EventForm() {
   }, [bannerPreview])
 
   useEffect(() => {
+    let active = true
+
     const loadData = async () => {
+      setLoading(true)
+      setError('')
       try {
         const [categoriesResponse, clubsResponse] = await Promise.all([
           api.get('/events/categories'),
           api.get('/clubs'),
         ])
+        if (!active) return
         setCategories(categoriesResponse.data.categories)
         setClubs(clubsResponse.data.clubs)
 
-        if (isEditing) {
-          const eventResponse = await api.get(`/events/${id}`)
+        if (isEditing && session.token) {
+          const eventResponse = await api.get(`/events/${id}`, {
+            headers: { 'X-Event-Pin-Token': session.token },
+          })
+          if (!active) return
           const event = eventResponse.data.event
           setBannerUrl(event.bannerUrl || event.imageUrl || '')
           setRemoveBanner(false)
@@ -70,6 +82,7 @@ function EventForm() {
             venue: event.venue,
             maxCapacity: String(event.maxCapacity),
             registrationFee: String(event.registrationFee),
+            eventPin: '',
             participationType: event.participationType || 'individual',
             minTeamSize: String(
               event.participationType === 'team' ? (event.minTeamSize ?? 2) : 2
@@ -78,16 +91,25 @@ function EventForm() {
               event.participationType === 'team' ? (event.maxTeamSize ?? 2) : 2
             ),
           })
+          setLoadedEventToken(session.token)
+        } else if (isEditing) {
+          setLoadedEventToken('')
         }
       } catch {
-        setError('Could not load the form data. Please go back and try again.')
+        if (active) {
+          setError('Could not load the form data. Please go back and try again.')
+          if (isEditing) setLoadedEventToken(session.token)
+        }
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
     loadData()
-  }, [id, isEditing])
+    return () => {
+      active = false
+    }
+  }, [id, isEditing, session.token])
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -145,8 +167,8 @@ function EventForm() {
       return
     }
 
-    if (!isEditing && (formData.checkInPin.length !== 6 || !/^\d{6}$/.test(formData.checkInPin))) {
-      setError('Check-in PIN must be exactly 6 digits')
+    if (!isEditing && (formData.eventPin.length !== 6 || !/^\d{6}$/.test(formData.eventPin))) {
+      setError('Event PIN must be exactly 6 digits')
       return
     }
 
@@ -186,7 +208,10 @@ function EventForm() {
 
       if (isEditing) {
         await api.put(`/events/${id}`, multipartPayload, {
-          headers: { 'Content-Type': 'multipart/form-data' },
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'X-Event-Pin-Token': session.token,
+          },
         })
       } else {
         await api.post('/events', multipartPayload, {
@@ -196,6 +221,10 @@ function EventForm() {
 
       navigate(dashboardPath)
     } catch (err) {
+      if (isEditing && (err.response?.status === 401 || err.response?.status === 403)) {
+        session.lock('Event PIN verification expired or was denied.')
+        return
+      }
       setError(
         err.response?.data?.message ||
           'Could not reach the server. Is it running?'
@@ -205,11 +234,7 @@ function EventForm() {
     }
   }
 
-  if (loading) {
-    return <p>Loading...</p>
-  }
-
-  return (
+  const form = (
     <div className="auth-wrapper">
       <div className="auth-card admin-form-card">
         <h2>{isEditing ? 'Edit Event' : 'Create Event'}</h2>
@@ -358,22 +383,22 @@ function EventForm() {
 
           {!isEditing && (
             <div className="form-group">
-              <label htmlFor="checkInPin">6-digit Check-In PIN</label>
+              <label htmlFor="eventPin">6-Digit Event PIN</label>
               <input
-                id="checkInPin"
-                name="checkInPin"
+                id="eventPin"
+                name="eventPin"
                 type="text"
                 inputMode="numeric"
                 pattern="\d{6}"
                 maxLength={6}
                 minLength={6}
-                value={formData.checkInPin}
+                value={formData.eventPin}
                 onChange={handleChange}
                 placeholder="e.g. 123456"
                 required
               />
               <span className="form-hint">
-                This PIN unlocks the QR scanner for this event at the venue.
+                Set a 6-digit Event PIN. You will need this PIN to edit event details, view analytics, export reports, and scan QR passes.
               </span>
             </div>
           )}
@@ -461,6 +486,25 @@ function EventForm() {
       </div>
     </div>
   )
+
+  if (isEditing) {
+    return (
+      <EventCodeGate eventId={id} session={session}>
+        {loading || loadedEventToken !== session.token
+          ? <p>Loading event details...</p>
+          : (
+            <>
+              <div className="admin-header">
+                <button type="button" onClick={() => session.lock()}>Lock Event</button>
+              </div>
+              {form}
+            </>
+          )}
+      </EventCodeGate>
+    )
+  }
+
+  return loading ? <p>Loading...</p> : form
 }
 
 export default EventForm

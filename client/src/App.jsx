@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { useEventCodeSessionLifecycle } from '@/hooks/useEventCodeSession'
 import AppLayout from '@/layouts/AppLayout'
 import LegacyShell from '@/layouts/LegacyShell'
 import ProtectedRoute from '@/components/ProtectedRoute'
@@ -13,7 +14,6 @@ import MyRegistrations from '@/pages/MyRegistrations'
 import QRPass from '@/pages/QRPass'
 import AdminDashboard from '@/pages/AdminDashboard'
 import AdminAnalytics from '@/pages/AdminAnalytics'
-import AdminRegistrations from '@/pages/AdminRegistrations'
 import AdminUsers from '@/pages/AdminUsers'
 import EventForm from '@/pages/EventForm'
 import EventCheckIn from '@/pages/EventCheckIn'
@@ -24,6 +24,8 @@ import ClubDetails from '@/pages/ClubDetails'
 import './components/EventCard.css'
 
 function App() {
+  useEventCodeSessionLifecycle()
+
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -53,7 +55,6 @@ function App() {
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/analytics" element={<AdminAnalytics />} />
-              <Route path="/admin/registrations" element={<AdminRegistrations />} />
               <Route path="/admin/users" element={<AdminUsers />} />
               <Route path="/admin/checkin" element={<Navigate to="/admin" replace />} />
               <Route path="/admin/events/new" element={<EventForm />} />

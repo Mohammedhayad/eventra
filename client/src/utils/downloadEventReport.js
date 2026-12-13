@@ -5,8 +5,9 @@ const filenameFromHeader = (header, eventTitle) => {
   return match?.[1] || `${eventTitle.replace(/[^\w -]/g, '').trim().replace(/\s+/g, '_')}_Registrations.xlsx`
 }
 
-export const downloadEventReport = async (eventId, eventTitle) => {
+export const downloadEventReport = async (eventId, eventTitle, requestConfig = {}) => {
   const response = await api.get(`/events/${eventId}/export-excel`, {
+    ...requestConfig,
     responseType: 'blob',
   })
   const filename = filenameFromHeader(

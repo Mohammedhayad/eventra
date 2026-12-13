@@ -1,6 +1,5 @@
 import express from 'express'
 import {
-  getAllRegistrations,
   getAllUsers,
   updateUserRole,
 } from '../controllers/adminController.js'
@@ -11,7 +10,6 @@ const router = express.Router()
 // Every route in this file is admin-only
 router.use(protect, authorizeRoles('admin'))
 
-router.get('/registrations', getAllRegistrations)
 router.get('/users', getAllUsers)
 router.patch('/users/:id/role', updateUserRole)
 

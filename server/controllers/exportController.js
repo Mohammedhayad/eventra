@@ -21,7 +21,7 @@ export const exportEventRegistrations = async (req, res) => {
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
-    if (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id)) {
+    if (req.user.role !== 'organizer' || !event.createdBy.equals(req.user._id)) {
       return res.status(403).json({ message: 'You cannot export registrations for this event' })
     }
 

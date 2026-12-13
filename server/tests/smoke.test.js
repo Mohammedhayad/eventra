@@ -32,8 +32,9 @@ test('events list is public', async () => {
   const { status, body } = await request('/api/events')
   assert.equal(status, 200)
   assert.ok(Array.isArray(body.events))
-  assert.ok(body.events.every(
-    (event) => !Object.prototype.hasOwnProperty.call(event, 'checkInPin')
+  assert.ok(body.events.every((event) =>
+    !Object.prototype.hasOwnProperty.call(event, 'eventPin') &&
+    !Object.prototype.hasOwnProperty.call(event, 'checkInPin')
   ))
 })
 
@@ -129,26 +130,42 @@ test('event check-in without logging in is blocked', async () => {
   assert.equal(status, 401)
 })
 
-test('event check-in PIN endpoints require authentication', async () => {
+test('event PIN endpoints require authentication', async () => {
   const eventId = '507f1f77bcf86cd799439011'
   const pinResponse = await request(`/api/events/${eventId}/my-pin`)
   const verifyResponse = await postJson(
-    `/api/events/${eventId}/verify-checkin-pin`,
-    { pin: '123456' }
+    `/api/events/${eventId}/verify-pin`,
+    { eventPin: '123456' }
   )
 
   assert.equal(pinResponse.status, 401)
   assert.equal(verifyResponse.status, 401)
 })
 
-test('global admin analytics endpoint is no longer available', async () => {
-  const { status } = await request('/api/admin/analytics')
-  assert.equal(status, 404)
+test('event updates and deletes require authentication', async () => {
+  const eventId = '507f1f77bcf86cd799439011'
+  const updateResponse = await request(`/api/events/${eventId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ title: 'Updated event' }),
+  })
+  const deleteResponse = await request(`/api/events/${eventId}`, { method: 'DELETE' })
+
+  assert.equal(updateResponse.status, 401)
+  assert.equal(deleteResponse.status, 401)
 })
 
 test('event analytics without logging in is blocked', async () => {
   const { status } = await request('/api/events/507f1f77bcf86cd799439011/analytics')
   assert.equal(status, 401)
+})
+
+test('event registrations and exports require authentication', async () => {
+  const eventId = '507f1f77bcf86cd799439011'
+  const registrationsResponse = await request(`/api/events/${eventId}/registrations`)
+  const exportResponse = await request(`/api/events/${eventId}/export-excel`)
+
+  assert.equal(registrationsResponse.status, 401)
+  assert.equal(exportResponse.status, 401)
 })
 
 test('admin users list without logging in is blocked', async () => {

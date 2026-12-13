@@ -1,5 +1,4 @@
 import crypto from 'crypto'
-import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import Event from '../models/Event.js'
 import Registration from '../models/Registration.js'
@@ -59,20 +58,6 @@ export const checkInEventRegistration = async (req, res) => {
       !event.createdBy.equals(req.user._id)
     ) {
       return res.status(403).json({ message: 'Only this event organizer can check in registrations' })
-    }
-
-    let checkInSession
-    try {
-      checkInSession = jwt.verify(req.get('X-Check-In-Token'), process.env.JWT_SECRET)
-    } catch {
-      return res.status(401).json({ message: 'A valid check-in PIN session is required' })
-    }
-    if (
-      checkInSession.purpose !== 'checkin' ||
-      String(checkInSession.eventId) !== String(event._id) ||
-      String(checkInSession.organizerId) !== String(req.user._id)
-    ) {
-      return res.status(401).json({ message: 'A valid check-in PIN session is required' })
     }
 
     const qrValue = parseCheckInPayload(

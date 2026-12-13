@@ -17,7 +17,7 @@ import {
   verifyEventCheckInPin,
 } from '../controllers/checkinController.js'
 import { uploadEventBanner } from '../middleware/bannerUpload.js'
-import { authorizeEventOwner } from '../middleware/eventAuthorization.js'
+import { verifyEventCode } from '../middleware/verifyEventCode.js'
 
 const router = express.Router()
 
@@ -28,40 +28,53 @@ router.get('/mine', protect, authorizeRoles('organizer'), getMyEvents)
 router.get(
   '/:eventId/my-pin',
   protect,
-  authorizeRoles('organizer'),
+  authorizeRoles('admin', 'organizer'),
   getEventCheckInPin
 )
 router.put(
   '/:eventId/my-pin',
   protect,
-  authorizeRoles('organizer'),
+  authorizeRoles('admin', 'organizer'),
   updateEventCheckInPin
 )
 router.post(
-  '/:eventId/verify-checkin-pin',
+  '/:eventId/verify-pin',
   protect,
-  authorizeRoles('organizer'),
+  authorizeRoles('admin', 'organizer'),
   verifyEventCheckInPin
 )
 router.get(
-  '/:id/registrations',
+  '/:eventId/registrations',
   protect,
   authorizeRoles('organizer'),
+  verifyEventCode,
   getEventRegistrations
 )
-router.get('/:eventId/export-excel', protect, exportEventRegistrations)
+router.get(
+  '/:eventId/export-excel',
+  protect,
+  authorizeRoles('organizer'),
+  verifyEventCode,
+  exportEventRegistrations
+)
 router.get('/:id', getEventById)
 
-// Only admins can create, edit and delete
 router.post('/', protect, authorizeRoles('admin', 'organizer'), uploadEventBanner, createEvent)
+// Edits and deletions require the event creator's verified Event PIN session.
 router.put(
   '/:id',
   protect,
   authorizeRoles('admin', 'organizer'),
-  authorizeEventOwner,
+  verifyEventCode,
   uploadEventBanner,
   updateEvent
 )
-router.delete('/:id', protect, authorizeRoles('admin', 'organizer'), deleteEvent)
+router.delete(
+  '/:id',
+  protect,
+  authorizeRoles('admin', 'organizer'),
+  verifyEventCode,
+  deleteEvent
+)
 
 export default router

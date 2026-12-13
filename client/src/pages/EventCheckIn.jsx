@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Scanner } from '@yudiel/react-qr-scanner'
 import api from '../services/api'
+import EventCodeGate from '../components/EventCodeGate'
 import useAuth from '../hooks/useAuth'
+import useEventCodeSession from '../hooks/useEventCodeSession'
 import { downloadEventReport } from '../utils/downloadEventReport'
 import './Auth.css'
 import './CheckIn.css'
@@ -28,17 +30,15 @@ function EventCheckIn() {
 }
 
 function EventCheckInForEvent({ eventId, user }) {
-  const sessionKey = `eventra:checkin:${eventId}:${user?._id || 'anonymous'}`
+  const session = useEventCodeSession(eventId)
+  const lockEvent = session.lock
   const busyRef = useRef(false)
   const [event, setEvent] = useState(null)
-  const [registrations, setRegistrations] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [accessDenied, setAccessDenied] = useState(false)
-  const [checkInToken, setCheckInToken] = useState('')
-  const [pin, setPin] = useState('')
-  const [pinError, setPinError] = useState('')
-  const [verifyingPin, setVerifyingPin] = useState(false)
+  const [isOwner, setIsOwner] = useState(false)
+  const [managementResult, setManagementResult] = useState(null)
   const [paused, setPaused] = useState(false)
   const [scanResult, setScanResult] = useState(null)
   const [cameraError, setCameraError] = useState('')
@@ -46,48 +46,8 @@ function EventCheckInForEvent({ eventId, user }) {
   const [tab, setTab] = useState('all')
   const [exporting, setExporting] = useState(false)
 
-  const lockScanner = useCallback(() => {
-    sessionStorage.removeItem(sessionKey)
-    setCheckInToken('')
-    setPin('')
-    setPaused(false)
-    setScanResult(null)
-  }, [sessionKey])
-
-  useEffect(() => {
-    const lockWhenHidden = () => {
-      if (document.visibilityState === 'hidden') lockScanner()
-    }
-
-    document.addEventListener('visibilitychange', lockWhenHidden)
-    window.addEventListener('pagehide', lockScanner)
-    return () => {
-      document.removeEventListener('visibilitychange', lockWhenHidden)
-      window.removeEventListener('pagehide', lockScanner)
-    }
-  }, [lockScanner])
-
   useEffect(() => {
     let active = true
-    let interval
-
-    const refreshRegistrations = async () => {
-      try {
-        const registrationsResponse = await api.get(`/events/${eventId}/registrations`)
-        if (!active) return
-        setRegistrations(registrationsResponse.data.registrations)
-        setError('')
-      } catch (err) {
-        if (!active) return
-        if (err.response?.status === 403) {
-          setError('You are not authorized to check in this event.')
-        } else if (err.response?.status === 404) {
-          setError('Event not found.')
-        } else {
-          setError('Could not load event registrations.')
-        }
-      }
-    }
 
     const loadEvent = async () => {
       try {
@@ -107,15 +67,7 @@ function EventCheckInForEvent({ eventId, user }) {
         }
 
         setAccessDenied(false)
-        if (document.visibilityState === 'visible') {
-          setCheckInToken(sessionStorage.getItem(sessionKey) || '')
-        } else {
-          sessionStorage.removeItem(sessionKey)
-        }
-        await refreshRegistrations()
-        if (active) {
-          interval = window.setInterval(refreshRegistrations, 5000)
-        }
+        setIsOwner(true)
       } catch (err) {
         if (!active) return
         if (err.response?.status === 404) {
@@ -131,30 +83,74 @@ function EventCheckInForEvent({ eventId, user }) {
     loadEvent()
     return () => {
       active = false
-      window.clearInterval(interval)
     }
-  }, [eventId, sessionKey, user?._id, user?.role])
+  }, [eventId, user?._id, user?.role])
 
-  const handleUnlock = async (e) => {
-    e.preventDefault()
-    setPinError('')
-    if (pin.length !== 6 || !/^\d{6}$/.test(pin)) {
-      setPinError('Enter the 6-digit check-in PIN.')
-      return
+  const handleEventAccessError = useCallback((err) => {
+    if (err.response?.status === 401 || err.response?.status === 403) {
+      lockEvent('Event PIN verification expired or was denied. Enter the 6-Digit Event PIN again.')
+      return true
     }
+    return false
+  }, [lockEvent])
 
-    setVerifyingPin(true)
+  const loadManagementData = useCallback(async () => {
+    const config = {
+      headers: { 'X-Event-Pin-Token': session.token },
+    }
     try {
-      const response = await api.post(`/events/${eventId}/verify-checkin-pin`, { pin })
-      sessionStorage.setItem(sessionKey, response.data.token)
-      setCheckInToken(response.data.token)
-      setPin('')
+      const [registrationsResponse, analyticsResponse] = await Promise.all([
+        api.get(`/events/${eventId}/registrations`, config),
+        api.get(`/events/${eventId}/analytics`, config),
+      ])
+      setManagementResult({
+        token: session.token,
+        registrations: registrationsResponse.data.registrations,
+        analytics: analyticsResponse.data,
+        error: '',
+      })
     } catch (err) {
-      setPinError(err.response?.data?.message || 'Could not verify the check-in PIN.')
-    } finally {
-      setVerifyingPin(false)
+      if (handleEventAccessError(err)) return
+      setManagementResult({
+        token: session.token,
+        registrations: [],
+        analytics: null,
+        error: err.response?.data?.message || 'Could not load event management data.',
+      })
     }
-  }
+  }, [eventId, handleEventAccessError, session.token])
+
+  const refreshRegistrations = useCallback(async () => {
+    try {
+      const response = await api.get(`/events/${eventId}/registrations`, {
+        headers: { 'X-Event-Pin-Token': session.token },
+      })
+      setManagementResult((current) =>
+        current?.token === session.token
+          ? { ...current, registrations: response.data.registrations, error: '' }
+          : current
+      )
+    } catch (err) {
+      if (!handleEventAccessError(err)) {
+        setManagementResult((current) =>
+          current?.token === session.token
+            ? {
+                ...current,
+                error: err.response?.data?.message || 'Could not refresh event registrations.',
+              }
+            : current
+        )
+      }
+    }
+  }, [eventId, handleEventAccessError, session.token])
+
+  useEffect(() => {
+    if (!isOwner || !session.isUnlocked) return undefined
+
+    loadManagementData()
+    const interval = window.setInterval(refreshRegistrations, 5000)
+    return () => window.clearInterval(interval)
+  }, [isOwner, loadManagementData, refreshRegistrations, session.isUnlocked])
 
   const submitCheckIn = async (qrValue) => {
     if (busyRef.current || !qrValue) return
@@ -166,17 +162,12 @@ function EventCheckInForEvent({ eventId, user }) {
       const response = await api.post(`/events/${eventId}/checkin`, {
         registrationCode: qrValue,
       }, {
-        headers: { 'X-Check-In-Token': checkInToken },
+        headers: { 'X-Event-Pin-Token': session.token },
       })
       setScanResult({ type: 'success', ...response.data })
-      const registrationsResponse = await api.get(`/events/${eventId}/registrations`)
-      setRegistrations(registrationsResponse.data.registrations)
+      await loadManagementData()
     } catch (err) {
-      if (err.response?.status === 401) {
-        lockScanner()
-        setPinError('Check-in session expired. Enter the PIN to unlock again.')
-        return
-      }
+      if (handleEventAccessError(err)) return
       const data = err.response?.data
       const type = err.response?.status === 409
         ? 'warning'
@@ -197,6 +188,13 @@ function EventCheckInForEvent({ eventId, user }) {
     }
   }
 
+  const currentManagement = managementResult?.token === session.token
+    ? managementResult
+    : null
+  const registrations = currentManagement?.registrations || []
+  const analytics = currentManagement?.analytics
+  const managementLoading = session.isUnlocked && !currentManagement
+  const managementError = currentManagement?.error || ''
   const checkedInCount = registrations.filter((item) => item.checkedIn).length
   const dashboardPath = user?.role === 'organizer'
     ? '/organizer'
@@ -220,13 +218,25 @@ function EventCheckInForEvent({ eventId, user }) {
     return `${team} ${student}`.toLowerCase().includes(term)
   })
 
+const formatMoney = (amount) => `₹${amount.toLocaleString('en-IN')}`
+
   const handleExport = async () => {
     setExporting(true)
-    setError('')
     try {
-      await downloadEventReport(eventId, event?.title || 'Event')
-    } catch {
-      setError('Could not export registrations. Please try again.')
+      await downloadEventReport(eventId, event?.title || 'Event', {
+        headers: { 'X-Event-Pin-Token': session.token },
+      })
+    } catch (err) {
+      if (!handleEventAccessError(err)) {
+        setManagementResult((current) =>
+          current?.token === session.token
+            ? {
+                ...current,
+                error: err.response?.data?.message || 'Could not export registrations.',
+              }
+            : current
+        )
+      }
     } finally {
       setExporting(false)
     }
@@ -260,52 +270,61 @@ function EventCheckInForEvent({ eventId, user }) {
       <div className="admin-header">
         <div>
           <Link to={dashboardPath} className="back-link">← Back to events</Link>
-          <h2>{event?.title} — QR Check-In</h2>
-          <p className="admin-subtitle">
-            Checked In: {checkedInCount} / {registrations.length}
-          </p>
+          <h2>{event?.title} — Event Management</h2>
+          {session.isUnlocked && (
+            <p className="admin-subtitle">
+              Checked In: {checkedInCount} / {registrations.length}
+            </p>
+          )}
         </div>
         <div className="admin-toolbar">
-          {checkInToken && (
-            <button type="button" className="csv-btn" onClick={lockScanner}>
-              Lock Scanner
+          {session.isUnlocked && (
+            <button type="button" className="csv-btn" onClick={() => session.lock()}>
+              Lock Event
             </button>
           )}
-          <button type="button" className="csv-btn" onClick={handleExport} disabled={exporting}>
-            {exporting ? 'Exporting...' : 'Export Excel (.xlsx)'}
-          </button>
         </div>
       </div>
 
       {error && <p className="alert alert-error">{error}</p>}
 
-      <div className="checkin-grid">
-        <section>
-          {!checkInToken ? (
-            <div className="manual-box">
-              <h3>Unlock event scanner</h3>
-              <p>Enter the 6-digit PIN set for this event to start scanning.</p>
-              <form className="manual-row" onSubmit={handleUnlock}>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  pattern="\d{6}"
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  aria-label="6-digit check-in PIN"
-                  placeholder="6-digit PIN"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  required
-                />
-                <button type="submit" disabled={verifyingPin}>
-                  {verifyingPin ? 'Verifying...' : 'Unlock Scanner'}
-                </button>
-              </form>
-              {pinError && <p className="alert alert-error">{pinError}</p>}
+      <EventCodeGate eventId={eventId} session={session}>
+        {managementLoading ? (
+          <p>Loading event management data...</p>
+        ) : (
+          <>
+            {managementError && <p className="alert alert-error">{managementError}</p>}
+            {analytics && (
+              <div className="stat-grid">
+                {[
+                  ['Registrations', analytics.totalRegistrations],
+                  ['Checked in', analytics.checkedInCount],
+                  ['Not checked in', analytics.notCheckedInCount],
+                  ['Attendance rate', `${analytics.attendanceRate.toFixed(1)}%`],
+                  ['Participants', analytics.totalParticipants],
+                  ['Revenue', formatMoney(analytics.revenueCollected)],
+                ].map(([label, value]) => (
+                  <div className="stat-card" key={label}>
+                    <div className="stat-label">{label}</div>
+                    <div className="stat-value">{value}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="admin-toolbar">
+              <button
+                type="button"
+                className="csv-btn"
+                onClick={handleExport}
+                disabled={exporting}
+              >
+                {exporting ? 'Exporting...' : 'Export Excel (.xlsx)'}
+              </button>
             </div>
-          ) : (
-            <>
+
+            <div className="checkin-grid">
+              <section>
               <div className="scanner-box">
                 <Scanner
                   onScan={(codes) => codes?.[0]?.rawValue && submitCheckIn(codes[0].rawValue)}
@@ -318,40 +337,38 @@ function EventCheckInForEvent({ eventId, user }) {
               </div>
               {cameraError && <p className="scanner-note">{cameraError}</p>}
               <p className="scanner-note">Only passes registered for {event?.title} can be checked in here.</p>
-            </>
-          )}
-          {scanResult && (
-            <div className={`result-card result-${scanResult.type}`}>
-              <h3>
-                {scanResult.type === 'success'
-                  ? '✓ Valid pass checked in'
-                  : scanResult.type === 'warning'
-                    ? 'Already checked in'
-                    : 'Invalid QR / check-in failed'}
-              </h3>
-              {scanResult.type !== 'success' && <p>{scanResult.message}</p>}
-              {participantName && <p><strong>{participantName}</strong></p>}
-              {scanResult.team && (
-                <>
-                  <p>Leader: {scanResult.team.teamLeader?.name} · {scanResult.team.teamLeader?.collegeEmail}</p>
-                  <p>Contact: {scanResult.team.teamLeader?.contactNumber}</p>
-                  <p>Members: {scanResult.team.teamMembers?.join(', ') || 'None'}</p>
-                </>
-              )}
-              {scanResult.checkInTime && (
-                <p>Checked in at {formatDateTime(scanResult.checkInTime)}</p>
-              )}
-              <button type="button" className="auth-btn" onClick={() => {
-                setScanResult(null)
-                setPaused(false)
-              }}>
-                Scan next pass
-              </button>
-            </div>
-          )}
-        </section>
+                {scanResult && (
+                  <div className={`result-card result-${scanResult.type}`}>
+                    <h3>
+                      {scanResult.type === 'success'
+                        ? '✓ Valid pass checked in'
+                        : scanResult.type === 'warning'
+                          ? 'Already checked in'
+                          : 'Invalid QR / check-in failed'}
+                    </h3>
+                    {scanResult.type !== 'success' && <p>{scanResult.message}</p>}
+                    {participantName && <p><strong>{participantName}</strong></p>}
+                    {scanResult.team && (
+                      <>
+                        <p>Leader: {scanResult.team.teamLeader?.name} · {scanResult.team.teamLeader?.collegeEmail}</p>
+                        <p>Contact: {scanResult.team.teamLeader?.contactNumber}</p>
+                        <p>Members: {scanResult.team.teamMembers?.join(', ') || 'None'}</p>
+                      </>
+                    )}
+                    {scanResult.checkInTime && (
+                      <p>Checked in at {formatDateTime(scanResult.checkInTime)}</p>
+                    )}
+                    <button type="button" className="auth-btn" onClick={() => {
+                      setScanResult(null)
+                      setPaused(false)
+                    }}>
+                      Scan next pass
+                    </button>
+                  </div>
+                )}
+              </section>
 
-        <section className="event-registration-panel">
+              <section className="event-registration-panel">
           <div className="admin-header">
             <h3>Event registrations</h3>
             <input
@@ -419,8 +436,11 @@ function EventCheckInForEvent({ eventId, user }) {
               </tbody>
             </table>
           </div>
-        </section>
-      </div>
+              </section>
+            </div>
+          </>
+        )}
+      </EventCodeGate>
     </main>
   )
 }
