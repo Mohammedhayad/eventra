@@ -53,7 +53,7 @@ router.get(
 router.get(
   '/:eventId/export-excel',
   protect,
-  authorizeRoles('organizer'),
+  authorizeRoles('admin', 'organizer'),
   verifyEventCode,
   exportEventRegistrations
 )

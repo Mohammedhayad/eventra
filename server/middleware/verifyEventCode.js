@@ -13,7 +13,7 @@ export const verifyEventCode = async (req, res, next) => {
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
-    if (!event.createdBy.equals(req.user._id)) {
+    if (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id)) {
       return res.status(403).json({ message: 'Only this event creator can access its management data' })
     }
 

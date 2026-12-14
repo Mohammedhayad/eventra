@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import api from '../services/api'
 import useAuth from '../hooks/useAuth'
 import EventDeleteControl from '../components/EventDeleteControl'
+import EventExportControl from '../components/EventExportControl'
 import './Admin.css'
 
 const formatDate = (date) =>
@@ -184,11 +185,12 @@ function OrganizerDashboard() {
                   </td>
                   <td>
                     <div className="table-actions">
-                      <Link to={`/organizer/events/${event._id}/edit`}>Edit</Link>
+                      <Link to={`/organizer/events/${event._id}/edit`}>Edit Event</Link>
+                      <EventExportControl event={event} />
                       {user?.role === 'organizer' &&
                         String(event.createdBy?._id || event.createdBy) === String(user._id) && (
                           <>
-                            <Link to={`/events/${event._id}/checkin`}>Manage Event</Link>
+                            <Link to={`/events/${event._id}/checkin`}>View Analytics / Manage</Link>
                             <EventPinBadge eventId={event._id} />
                             <EventDeleteControl
                               event={event}

@@ -37,7 +37,6 @@ export const downloadEventReport = async (eventId, eventTitle, requestConfig = {
       return
     } catch (error) {
       if (error.name === 'AbortError') return
-      throw error
     }
   }
 

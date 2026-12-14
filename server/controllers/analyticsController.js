@@ -17,11 +17,14 @@ export const getEventAnalytics = async (req, res) => {
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
-    if (!['admin', 'organizer'].includes(req.user.role) || !event.createdBy.equals(req.user._id)) {
+    if (
+      !['admin', 'organizer'].includes(req.user.role) ||
+      (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id))
+    ) {
       return res.status(403).json({ message: 'You cannot view analytics for this event' })
     }
 
-    const [registrationStats, revenueStats] = await Promise.all([
+    const [registrationStats, revenueStats, registrations] = await Promise.all([
       Registration.aggregate([
         {
           $match: {
@@ -37,7 +40,7 @@ export const getEventAnalytics = async (req, res) => {
               $sum: { $cond: [{ $eq: ['$checkedIn', true] }, 1, 0] },
             },
             notCheckedInCount: {
-              $sum: { $cond: [{ $eq: ['$checkedIn', false] }, 1, 0] },
+              $sum: { $cond: [{ $ne: ['$checkedIn', true] }, 1, 0] },
             },
             teamParticipants: {
               $sum: {
@@ -54,22 +57,26 @@ export const getEventAnalytics = async (req, res) => {
           },
         },
       ]),
-      event.registrationFee > 0
-        ? Payment.aggregate([
-            { $match: { status: 'paid' } },
-            {
-              $lookup: {
-                from: 'registrations',
-                localField: 'registration',
-                foreignField: '_id',
-                as: 'registrationDoc',
-              },
-            },
-            { $unwind: '$registrationDoc' },
-            { $match: { 'registrationDoc.event': event._id } },
-            { $group: { _id: null, revenueCollected: { $sum: '$amount' } } },
-          ])
-        : Promise.resolve([]),
+      Payment.aggregate([
+        { $match: { status: 'paid' } },
+        {
+          $lookup: {
+            from: 'registrations',
+            localField: 'registration',
+            foreignField: '_id',
+            as: 'registrationDoc',
+          },
+        },
+        { $unwind: '$registrationDoc' },
+        { $match: { 'registrationDoc.event': event._id } },
+        { $group: { _id: null, revenueCollected: { $sum: '$amount' } } },
+      ]),
+      Registration.find({
+        event: event._id,
+        registrationStatus: 'confirmed',
+      })
+        .populate('student', 'name email collegeId')
+        .sort({ registeredAt: 1 }),
     ])
 
     const stats = registrationStats[0] || {
@@ -100,6 +107,7 @@ export const getEventAnalytics = async (req, res) => {
         ? stats.teamParticipants
         : totalRegistrations,
       revenueCollected: revenueStats[0]?.revenueCollected || 0,
+      registrations,
     })
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message })

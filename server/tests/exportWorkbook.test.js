@@ -40,11 +40,11 @@ test('creates the three team event sheets with roster and check-in details', asy
   )
 
   assert.deepEqual(workbook.worksheets.map((sheet) => sheet.name), [
-    'All Registered',
+    'All Registrations',
     'Checked In',
     'Not Checked In',
   ])
-  assert.equal(workbook.getWorksheet('All Registered').rowCount, 3)
+  assert.equal(workbook.getWorksheet('All Registrations').rowCount, 3)
   assert.equal(workbook.getWorksheet('Checked In').rowCount, 2)
   assert.equal(workbook.getWorksheet('Not Checked In').rowCount, 2)
   assert.ok(workbook.worksheets.every((sheet) =>
@@ -63,7 +63,7 @@ test('creates individual event columns and separates checked-in participants', (
     { title: 'Individual Event', participationType: 'individual' },
     registrations
   )
-  const allRegistered = workbook.getWorksheet('All Registered')
+  const allRegistered = workbook.getWorksheet('All Registrations')
 
   assert.equal(allRegistered.getRow(1).getCell(2).value, 'Student Name')
   assert.equal(allRegistered.getRow(2).getCell(2).value, 'Ada Student')

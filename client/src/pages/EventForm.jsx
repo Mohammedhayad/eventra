@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import api from '../services/api'
 import useAuth from '../hooks/useAuth'
 import useEventCodeSession from '../hooks/useEventCodeSession'
@@ -41,6 +42,8 @@ function EventForm() {
   const [bannerPreview, setBannerPreview] = useState('')
   const [removeBanner, setRemoveBanner] = useState(false)
   const [loadedEventToken, setLoadedEventToken] = useState('')
+  const [currentEventPin, setCurrentEventPin] = useState('')
+  const [showEventPin, setShowEventPin] = useState(false)
 
   useEffect(() => () => {
     if (bannerPreview.startsWith('blob:')) {
@@ -64,11 +67,15 @@ function EventForm() {
         setClubs(clubsResponse.data.clubs)
 
         if (isEditing && session.token) {
-          const eventResponse = await api.get(`/events/${id}`, {
-            headers: { 'X-Event-Pin-Token': session.token },
-          })
+          const [eventResponse, pinResponse] = await Promise.all([
+            api.get(`/events/${id}`, {
+              headers: { 'X-Event-Pin-Token': session.token },
+            }),
+            api.get(`/events/${id}/my-pin`),
+          ])
           if (!active) return
           const event = eventResponse.data.event
+          setCurrentEventPin(pinResponse.data.eventPin)
           setBannerUrl(event.bannerUrl || event.imageUrl || '')
           setRemoveBanner(false)
 
@@ -381,7 +388,38 @@ function EventForm() {
             />
           </div>
 
-          {!isEditing && (
+          {isEditing ? (
+            <div className="form-group">
+              <label htmlFor="eventPin">Event PIN</label>
+              <div className="checkin-pin-badge">
+                <span>
+                  <strong>Current PIN:</strong>{' '}
+                  {showEventPin ? currentEventPin : '••••••'}
+                </span>
+                <button
+                  type="button"
+                  aria-label={showEventPin ? 'Hide Event PIN' : 'Show Event PIN'}
+                  onClick={() => setShowEventPin((visible) => !visible)}
+                >
+                  {showEventPin
+                    ? <EyeOff size={16} aria-hidden="true" />
+                    : <Eye size={16} aria-hidden="true" />}
+                </button>
+              </div>
+              <span className="form-hint">Leave the replacement field blank to keep the current PIN.</span>
+              <input
+                id="eventPin"
+                name="eventPin"
+                type="password"
+                inputMode="numeric"
+                pattern="\d{6}"
+                maxLength={6}
+                value={formData.eventPin}
+                onChange={handleChange}
+                placeholder="Optional new 6-digit PIN"
+              />
+            </div>
+          ) : (
             <div className="form-group">
               <label htmlFor="eventPin">6-Digit Event PIN</label>
               <input

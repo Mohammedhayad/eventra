@@ -78,7 +78,7 @@ export const buildEventRegistrationWorkbook = (event, registrations) => {
     }
   }
 
-  addWorksheet('All Registered', registrations)
+  addWorksheet('All Registrations', registrations)
   addWorksheet(
     'Checked In',
     registrations.filter((registration) => registration.checkedIn),

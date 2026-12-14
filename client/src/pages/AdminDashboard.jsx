@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import api from '../services/api'
 import useAuth from '../hooks/useAuth'
 import EventDeleteControl from '../components/EventDeleteControl'
+import EventExportControl from '../components/EventExportControl'
 import './Auth.css'
 import './Admin.css'
 
@@ -83,19 +84,16 @@ function AdminDashboard() {
                   <td>{event.maxCapacity}</td>
                   <td>
                     <div className="table-actions">
-                      {String(event.createdBy?._id || event.createdBy) === String(user?._id) && (
-                        <>
-                          <Link to={`/admin/analytics?eventId=${event._id}`}>View Analytics</Link>
-                          <Link to={`/admin/events/${event._id}/edit`}>Edit Event</Link>
-                          <EventDeleteControl
-                            event={event}
-                            onDeleted={(eventId) => {
-                              setEvents((current) => current.filter((item) => item._id !== eventId))
-                              setMessage('Event deleted successfully')
-                            }}
-                          />
-                        </>
-                      )}
+                      <Link to={`/admin/analytics?eventId=${event._id}`}>View Analytics</Link>
+                      <Link to={`/admin/events/${event._id}/edit`}>Edit Event</Link>
+                      <EventExportControl event={event} />
+                      <EventDeleteControl
+                        event={event}
+                        onDeleted={(eventId) => {
+                          setEvents((current) => current.filter((item) => item._id !== eventId))
+                          setMessage('Event deleted successfully')
+                        }}
+                      />
                     </div>
                   </td>
                 </tr>

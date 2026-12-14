@@ -8,7 +8,8 @@ const safeFilename = (title) =>
     .normalize('NFKD')
     .replace(/[^\w -]/g, '')
     .trim()
-    .replace(/\s+/g, '_') || 'Event'
+    .toLowerCase()
+    .replace(/\s+/g, '-') || 'event'
 
 export const exportEventRegistrations = async (req, res) => {
   try {
@@ -21,7 +22,10 @@ export const exportEventRegistrations = async (req, res) => {
     if (!event) {
       return res.status(404).json({ message: 'Event not found' })
     }
-    if (req.user.role !== 'organizer' || !event.createdBy.equals(req.user._id)) {
+    if (
+      !['admin', 'organizer'].includes(req.user.role) ||
+      (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id))
+    ) {
       return res.status(403).json({ message: 'You cannot export registrations for this event' })
     }
 
@@ -35,7 +39,7 @@ export const exportEventRegistrations = async (req, res) => {
 
     const workbook = buildEventRegistrationWorkbook(event, registrations)
     const buffer = await workbook.xlsx.writeBuffer()
-    const filename = `${safeFilename(event.title)}_Registrations.xlsx`
+    const filename = `${safeFilename(event.title)}-registrations.xlsx`
     res.setHeader(
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'

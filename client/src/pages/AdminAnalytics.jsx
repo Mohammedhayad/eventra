@@ -4,6 +4,7 @@ import api from '../services/api'
 import useAuth from '../hooks/useAuth'
 import useEventCodeSession from '../hooks/useEventCodeSession'
 import EventCodeGate from '../components/EventCodeGate'
+import EventExportControl from '../components/EventExportControl'
 import './Admin.css'
 
 const formatMoney = (amount) =>
@@ -17,10 +18,12 @@ function AdminAnalytics() {
   const [eventsLoading, setEventsLoading] = useState(true)
   const [eventsError, setEventsError] = useState('')
   const [analyticsResult, setAnalyticsResult] = useState(null)
-  const ownedEvents = events.filter(
-    (event) => String(event.createdBy?._id || event.createdBy) === String(user?._id)
+  const manageableEvents = events.filter(
+    (event) =>
+      user?.role === 'admin' ||
+      String(event.createdBy?._id || event.createdBy) === String(user?._id)
   )
-  const selectedEvent = ownedEvents.find((event) => event._id === selectedEventId)
+  const selectedEvent = manageableEvents.find((event) => event._id === selectedEventId)
   const eventId = selectedEvent?._id || ''
   const session = useEventCodeSession(eventId || 'admin-analytics-none')
   const { isUnlocked, lock, token } = session
@@ -109,10 +112,10 @@ function AdminAnalytics() {
           className="admin-select"
           value={eventId}
           onChange={handleEventChange}
-          disabled={eventsLoading || ownedEvents.length === 0}
+          disabled={eventsLoading || manageableEvents.length === 0}
         >
           <option value="">Select an event</option>
-          {ownedEvents.map((event) => (
+          {manageableEvents.map((event) => (
             <option key={event._id} value={event._id}>{event.title}</option>
           ))}
         </select>
@@ -120,10 +123,10 @@ function AdminAnalytics() {
 
       {eventsError && <p className="alert alert-error">{eventsError}</p>}
       {eventsLoading && <p>Loading events...</p>}
-      {!eventsLoading && !eventsError && ownedEvents.length === 0 && (
-        <p className="empty-state">There are no events created by your account to analyze.</p>
+      {!eventsLoading && !eventsError && manageableEvents.length === 0 && (
+        <p className="empty-state">There are no events available to analyze.</p>
       )}
-      {!eventsLoading && ownedEvents.length > 0 && !eventId && (
+      {!eventsLoading && manageableEvents.length > 0 && !eventId && (
         <p className="empty-state">Select an event to view its analytics.</p>
       )}
 
@@ -133,6 +136,9 @@ function AdminAnalytics() {
             <button type="button" className="csv-btn" onClick={() => lock()}>
               Lock Event
             </button>
+            {selectedEvent && (
+              <EventExportControl event={selectedEvent} session={session} />
+            )}
           </div>
           {!currentResult && <p>Loading event analytics...</p>}
           {currentResult?.error && (
@@ -159,6 +165,44 @@ function AdminAnalytics() {
                     <div className="stat-value">{value}</div>
                   </div>
                 ))}
+              </div>
+              <div className="table-wrapper">
+                <table className="events-table">
+                  <thead>
+                    <tr>
+                      <th>Participant / Team</th>
+                      <th>Email</th>
+                      <th>Registered</th>
+                      <th>Check-in</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {currentResult.data.registrations.map((registration) => (
+                      <tr key={registration._id}>
+                        <td>
+                          {registration.teamName ||
+                            registration.teamLeader?.name ||
+                            registration.student?.name ||
+                            'Participant'}
+                        </td>
+                        <td>
+                          {registration.teamLeader?.collegeEmail ||
+                            registration.student?.email ||
+                            '—'}
+                        </td>
+                        <td>
+                          {registration.registeredAt
+                            ? new Date(registration.registeredAt).toLocaleDateString('en-IN')
+                            : '—'}
+                        </td>
+                        <td>{registration.checkedIn ? 'Checked in' : 'Not checked in'}</td>
+                      </tr>
+                    ))}
+                    {currentResult.data.registrations.length === 0 && (
+                      <tr><td colSpan="4">No registrations found.</td></tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </>
           )}

@@ -15,7 +15,7 @@ const getOwnedEvent = async (req, res) => {
     res.status(404).json({ message: 'Event not found' })
     return null
   }
-  if (!event.createdBy.equals(req.user._id)) {
+  if (req.user.role !== 'admin' && !event.createdBy.equals(req.user._id)) {
     res.status(403).json({ message: 'Only this event creator can access its Event PIN' })
     return null
   }

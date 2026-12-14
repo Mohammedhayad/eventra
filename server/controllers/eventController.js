@@ -226,6 +226,14 @@ export const updateEvent = async (req, res) => {
       return res.status(400).json({ message: fields.error })
     }
 
+    if (req.body.eventPin !== undefined && req.body.eventPin !== '') {
+      if (!isValidEventPin(req.body.eventPin)) {
+        return res.status(400).json({ message: 'Event PIN must be exactly 6 digits' })
+      }
+      event.eventPin = req.body.eventPin
+      event.checkInPin = undefined
+    }
+
     Object.assign(event, fields.fields)
     if (req.file) {
       event.bannerUrl = `/uploads/banners/${req.file.filename}`
@@ -235,7 +243,10 @@ export const updateEvent = async (req, res) => {
     }
     await event.save()
 
-    res.json({ message: 'Event updated successfully', event })
+    const eventResponse = event.toObject()
+    delete eventResponse.eventPin
+    delete eventResponse.checkInPin
+    res.json({ message: 'Event updated successfully', event: eventResponse })
   } catch (error) {
     handleError(res, error)
   }
